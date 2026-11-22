@@ -195,24 +195,24 @@ Sigue este guión exacto para impresionar al catedrático y responder con solven
 
 | Rol / Módulo | Usuario | Contraseña | Nombre Asignado |
 | :--- | :---: | :---: | :--- |
-| **Administrador General** | **`df_admin`** | **`Fenix@Admin26`** | Valeria Morales |
-| **Contact Center** | **`df_contact`** | **`Fenix@Contact26`** | Diego Herrera |
-| **Bodega** | **`df_bodega`** | **`Fenix@Bodega26`** | Marco Tulio Reyes |
-| **Logística** | **`df_logistica`** | **`Fenix@Logis26`** | Sofía Castellanos |
-| **Comercial** | **`df_comercial`** | **`Fenix@Comercial26`** | Andrés Solórzano |
-| **Admin Grupo #3** | **`carlos.lopez`** | **`Fenix@Admin26`** | Carlos Daniel López |
-| **Comercial Grupo #3** | **`victor.castillo`** | **`Fenix@Admin26`** | Víctor Javier Castillo |
-| **Logística Grupo #3** | **`oscar.ortiz`** | **`Fenix@Admin26`** | Oscar Geovany Ortiz |
-| **Bodega Grupo #3** | **`emmanuel.ajsivinac`** | **`Fenix@Admin26`** | Emmanuel Ajsivinac |
-| **Admin Respaldo** | **`admin`** | **`admin123`** | Administrador General |
+| **Administrador General** | **`df_admin`** | *(ver `PORTAL_STAFF_PASS` en `TechStore_v1/.env`)* | Valeria Morales |
+| **Contact Center** | **`df_contact`** | *(ver `PORTAL_STAFF_PASS` en `TechStore_v1/.env`)* | Diego Herrera |
+| **Bodega** | **`df_bodega`** | *(ver `PORTAL_STAFF_PASS` en `TechStore_v1/.env`)* | Marco Tulio Reyes |
+| **Logística** | **`df_logistica`** | *(ver `PORTAL_STAFF_PASS` en `TechStore_v1/.env`)* | Sofía Castellanos |
+| **Comercial** | **`df_comercial`** | *(ver `PORTAL_STAFF_PASS` en `TechStore_v1/.env`)* | Andrés Solórzano |
+| **Admin Grupo #3** | **`carlos.lopez`** | *(ver `PORTAL_GRUPO3_PASS` en `TechStore_v1/.env`)* | Carlos Daniel López |
+| **Comercial Grupo #3** | **`victor.castillo`** | *(ver `PORTAL_GRUPO3_PASS` en `TechStore_v1/.env`)* | Víctor Javier Castillo |
+| **Logística Grupo #3** | **`oscar.ortiz`** | *(ver `PORTAL_GRUPO3_PASS` en `TechStore_v1/.env`)* | Oscar Geovany Ortiz |
+| **Bodega Grupo #3** | **`emmanuel.ajsivinac`** | *(ver `PORTAL_GRUPO3_PASS` en `TechStore_v1/.env`)* | Emmanuel Ajsivinac |
+| **Admin Respaldo** | **`admin`** | *(ver `PORTAL_ADMIN_PASS` en `TechStore_v1/.env`)* | Administrador General |
 
 ### B. Grafana ([http://localhost:3000](http://localhost:3000))
-* **Usuario:** `admin` | **Contraseña:** `admin123`
-* *(O ingresa con los usuarios nominales `carlos.lopez`, `victor.castillo`, `oscar.ortiz`, `emmanuel.ajsivinac` con clave `Telematica2026*`)*.
+* **Usuario:** `admin` | **Contraseña:** *(ver `GF_SECURITY_ADMIN_PASSWORD` en `TechStore_v1/.env`)*
+* *(O ingresa con los usuarios nominales `carlos.lopez`, `victor.castillo`, `oscar.ortiz`, `emmanuel.ajsivinac` con clave *(ver `GRAFANA_GRUPO3_PASS` en `TechStore_v1/.env`)*)*.
 
 ### C. phpMyAdmin Gestor Visual MySQL ([http://localhost:8086](http://localhost:8086))
 * **Servidor:** `portal-db`
-* **Usuario:** `pulso_user` | **Contraseña:** `Pulso@2026`
+* **Usuario:** `pulso_user` | **Contraseña:** *(ver `DB_PASS` en `TechStore_v1/.env`)*
 * **Base de datos:** `digyfenix_pulso`
 
 ---

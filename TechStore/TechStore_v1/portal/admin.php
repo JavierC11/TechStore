@@ -423,7 +423,13 @@ require_once __DIR__ . '/includes/header.php';
         <div class="panel-b" id="roles-box"></div>
       </div>
       <div class="panel">
-        <div class="panel-h"><h2>Actividad reciente y auditoría</h2><a class="sub" href="adm-bitacora" style="text-decoration:none;color:var(--primary);font-weight:600">Ver bitácora completa →</a></div>
+        <div class="panel-h">
+          <h2>Actividad reciente y auditoría</h2>
+          <div style="display:flex;gap:12px;align-items:center">
+            <a class="sub" href="adm-alertas" style="text-decoration:none;color:var(--primary);font-weight:600">Ver alertas (webhook) →</a>
+            <a class="sub" href="adm-bitacora" style="text-decoration:none;color:var(--primary);font-weight:600">Ver bitácora completa →</a>
+          </div>
+        </div>
         <div class="panel-b" id="audit-box"></div>
       </div>
     </section>

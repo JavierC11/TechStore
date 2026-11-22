@@ -309,3 +309,86 @@ groups:
         annotations:
           summary: "🚨 ALERTA CRÍTICA: Exportador K01-K10 (ecommerce-exporter) NO RESPONDE"
           description: "El servicio exportador de métricas K01-K10 no responde en el puerto 9101."
+
+  - name: monitoreo_5_tipos
+    interval: 15s
+    rules:
+      - alert: Sintetico_PaginaCaida
+        expr: probe_success{job="blackbox-http"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          tipo_monitoreo: sintetico
+        annotations:
+          summary: "Página o endpoint caído detectado por Blackbox"
+          description: "El endpoint {{ $labels.instance }} no responde con código 2xx."
+
+      - alert: Sintetico_LatenciaAlta
+        expr: probe_duration_seconds{job="blackbox-http"} > 2
+        for: 1m
+        labels:
+          severity: warning
+          tipo_monitoreo: sintetico
+        annotations:
+          summary: "Latencia alta en endpoint detectada por Blackbox"
+          description: "El endpoint {{ $labels.instance }} tarda más de 2 segundos en responder ({{ $value | printf \"%.2f\" }}s)."
+
+      - alert: Cron_RespaldoAtrasado
+        expr: (time() - techstore_backup_ultimo_exito_timestamp_seconds) > 660
+        for: 0s
+        labels:
+          severity: warning
+          tipo_monitoreo: cron
+        annotations:
+          summary: "Respaldo de base de datos atrasado"
+          description: "Han pasado más de 11 minutos desde el último respaldo exitoso de MySQL."
+
+      - alert: Cron_RespaldoFallido
+        expr: techstore_backup_estado == 0
+        for: 0s
+        labels:
+          severity: critical
+          tipo_monitoreo: cron
+        annotations:
+          summary: "Último respaldo de base de datos falló"
+          description: "El script de respaldo cron de MySQL terminó con estado de error."
+
+      - alert: MySQL_ConexionesAltas
+        expr: mysql_global_status_threads_connected / mysql_global_variables_max_connections > 0.8
+        for: 1m
+        labels:
+          severity: warning
+          tipo_monitoreo: endpoint
+        annotations:
+          summary: "Uso de conexiones MySQL alto (> 80%)"
+          description: "Las conexiones activas superan el 80% del límite máximo permitido."
+
+      - alert: MySQL_ConsultasLentas
+        expr: rate(mysql_global_status_slow_queries[5m]) > 0
+        for: 2m
+        labels:
+          severity: warning
+          tipo_monitoreo: endpoint
+        annotations:
+          summary: "Consultas lentas detectadas en MySQL"
+          description: "Se están registrando slow queries en MariaDB/MySQL en los últimos 5 minutos."
+
+      - alert: MySQL_ExporterSinConexion
+        expr: mysql_up == 0
+        for: 30s
+        labels:
+          severity: critical
+          tipo_monitoreo: endpoint
+        annotations:
+          summary: "mysqld-exporter sin conexión a MySQL"
+          description: "El exportador de métricas de MySQL reporta mysql_up == 0."
+
+      - alert: Frontend_ErroresAltos
+        expr: techstore_errores_frontend_15m > 5
+        for: 0s
+        labels:
+          severity: warning
+          tipo_monitoreo: post
+        annotations:
+          summary: "Tasa alta de errores en frontend (JavaScript/Checkout)"
+          description: "Se han registrado más de 5 errores de frontend en los últimos 15 minutos (actual: {{ $value }})."

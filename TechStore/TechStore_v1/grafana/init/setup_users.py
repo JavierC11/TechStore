@@ -15,7 +15,8 @@ import urllib.request
 
 GRAFANA_URL = os.environ.get("GRAFANA_URL", "http://grafana:3000")
 ADMIN_USER = os.environ.get("GF_SECURITY_ADMIN_USER", "admin")
-ADMIN_PASS = os.environ.get("GF_SECURITY_ADMIN_PASSWORD", "admin123")
+ADMIN_PASS = os.environ.get("GF_SECURITY_ADMIN_PASSWORD", "")
+GRAFANA_GRUPO3_PASS = os.environ.get("GRAFANA_GRUPO3_PASS", "")
 
 # Usuarios oficiales del Grupo #3 con credenciales unificadas (idénticas al Portal Web)
 PROJECT_USERS = [
@@ -23,7 +24,7 @@ PROJECT_USERS = [
         "name": "Carlos Daniel López Hernández (096-19-5203) - Desarrollador / DevOps",
         "email": "clopez@telematica.edu.gt",
         "login": "carlos.lopez",
-        "password": "Dev1@Grupo3",
+        "password": GRAFANA_GRUPO3_PASS,
         "orgRole": "Admin",
         "isGrafanaAdmin": True
     },
@@ -31,7 +32,7 @@ PROJECT_USERS = [
         "name": "Victor Javier Castillo (092-19-7011) - DBA",
         "email": "vcastillo@telematica.edu.gt",
         "login": "victor.castillo",
-        "password": "Dba2@Grupo3",
+        "password": GRAFANA_GRUPO3_PASS,
         "orgRole": "Admin",
         "isGrafanaAdmin": True
     },
@@ -39,7 +40,7 @@ PROJECT_USERS = [
         "name": "Oscar Geovany Ortíz Barillas (092-17-6969) - Desarrollador",
         "email": "oortiz@telematica.edu.gt",
         "login": "oscar.ortiz",
-        "password": "Dev3@Grupo3",
+        "password": GRAFANA_GRUPO3_PASS,
         "orgRole": "Editor",
         "isGrafanaAdmin": False
     },
@@ -47,7 +48,7 @@ PROJECT_USERS = [
         "name": "Emmanuel Alexander Ajsivinac Yoc (092-20-7654) - Implementador & QA Lead",
         "email": "eajsivinac@telematica.edu.gt",
         "login": "emmanuel.ajsivinac",
-        "password": "Qa4@Grupo3",
+        "password": GRAFANA_GRUPO3_PASS,
         "orgRole": "Editor",
         "isGrafanaAdmin": False
     }
@@ -91,6 +92,10 @@ def wait_for_grafana():
 
 
 def main():
+    if not ADMIN_PASS or not GRAFANA_GRUPO3_PASS:
+        print("[Grafana Init] AVISO: GF_SECURITY_ADMIN_PASSWORD o GRAFANA_GRUPO3_PASS no configuradas. Se omite la creacion de usuarios.")
+        return
+
     if not wait_for_grafana():
         print("[Grafana Init] No fue posible conectar con Grafana.")
         return

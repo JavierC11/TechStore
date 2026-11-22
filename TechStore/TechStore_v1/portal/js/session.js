@@ -323,7 +323,7 @@ const ROLES_SEED = {
 /* ---------- Usuarios semilla con hashes SHA-256 verificados ---------- */
 const USERS_SEED = {
   df_admin: {
-    hash: "01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841",
+    hash: "",
     name: "Valeria Morales",
     email: "vmorales@digyfenix.com",
     role: "Administrador",
@@ -331,7 +331,7 @@ const USERS_SEED = {
     base: true,
   },
   df_contact: {
-    hash: "d0ec30a68c45c786c252bd384fea800debd4e0b25ee752670ad8bcddee2d7b2d",
+    hash: "",
     name: "Diego Herrera",
     email: "dherrera@digyfenix.com",
     role: "Contact Center",
@@ -339,7 +339,7 @@ const USERS_SEED = {
     base: true,
   },
   df_bodega: {
-    hash: "0ba7383ea34b483e49c019270543f32d3dbca09795c24050e8a746b70f0e5644",
+    hash: "",
     name: "Marco Tulio Reyes",
     email: "mreyes@digyfenix.com",
     role: "Bodega",
@@ -347,7 +347,7 @@ const USERS_SEED = {
     base: true,
   },
   df_logistica: {
-    hash: "dbfadc6cec5de2fa4c566dd1f909d1577be428a3f0f8f85b2d498fd797a0027e",
+    hash: "",
     name: "Sofía Castellanos",
     email: "scastellanos@digyfenix.com",
     role: "Logística",
@@ -355,7 +355,7 @@ const USERS_SEED = {
     base: true,
   },
   df_comercial: {
-    hash: "898ac5b60209a642ad45c3b553c5401800acf775e4a992d289f26f1b416675dd",
+    hash: "",
     name: "Andrés Solórzano",
     email: "asolorzano@digyfenix.com",
     role: "Comercial",
@@ -363,7 +363,7 @@ const USERS_SEED = {
     base: true,
   },
   "carlos.lopez": {
-    hash: "104937774c7abf0d900bd80332f1e3815b9a052c4b00fab4d271263bb2423689",
+    hash: "",
     name: "Carlos Daniel López (Grupo #3)",
     email: "clopez@telematica.edu.gt",
     role: "Administrador",
@@ -371,7 +371,7 @@ const USERS_SEED = {
     base: true,
   },
   "victor.castillo": {
-    hash: "b6d5af78d1361603dfb57e5782d36ebeda101619f6e06edcdd041bb00b5092a1",
+    hash: "",
     name: "Victor Javier Castillo (Grupo #3)",
     email: "vcastillo@telematica.edu.gt",
     role: "Comercial",
@@ -379,7 +379,7 @@ const USERS_SEED = {
     base: true,
   },
   "oscar.ortiz": {
-    hash: "dd07d83636335b578ad481994a5fd68a5d9f53b4a0d505cce562cfbc69cd0838",
+    hash: "",
     name: "Oscar Geovany Ortíz (Grupo #3)",
     email: "oortiz@telematica.edu.gt",
     role: "Logística",
@@ -387,7 +387,7 @@ const USERS_SEED = {
     base: true,
   },
   "emmanuel.ajsivinac": {
-    hash: "acdf94c530b9e70ba13ec06182a4482eb28d984ae102b20445dab495c9fcec76",
+    hash: "",
     name: "Emmanuel Alexander Ajsivinac (Grupo #3)",
     email: "eajsivinac@telematica.edu.gt",
     role: "Bodega",
@@ -395,7 +395,7 @@ const USERS_SEED = {
     base: true,
   },
   admin: {
-    hash: "a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408",
+    hash: "",
     name: "Administrador General",
     email: "admin@techstore.com.gt",
     role: "Administrador",
@@ -420,7 +420,16 @@ function accGuardar(k, v, skipSync) {
 // Hidratar desde MySQL si hay snapshot activo
 if (DB_SNAP && DB_SNAP.connected) {
   if (DB_SNAP.roles && Object.keys(DB_SNAP.roles).length) accGuardar(LS_ROLES, DB_SNAP.roles, true);
-  if (DB_SNAP.users && Object.keys(DB_SNAP.users).length) accGuardar(LS_USERS, DB_SNAP.users, true);
+  if (DB_SNAP.users && Object.keys(DB_SNAP.users).length) {
+    const prevUsers = accLeer(LS_USERS) || {};
+    const mergedUsers = { ...DB_SNAP.users };
+    for (const [k, uObj] of Object.entries(mergedUsers)) {
+      if (!uObj.hash && prevUsers[k] && prevUsers[k].hash) {
+        mergedUsers[k] = { ...uObj, hash: prevUsers[k].hash };
+      }
+    }
+    accGuardar(LS_USERS, mergedUsers, true);
+  }
   if (Array.isArray(DB_SNAP.audit)) accGuardar(LS_AUDIT, DB_SNAP.audit, true);
 }
 
@@ -592,6 +601,7 @@ async function login(username, password) {
   }
   if (!u) return { ok: false, error: "Usuario o contraseña incorrectos." };
   if (u.active === false) return { ok: false, error: "Esta cuenta está desactivada. Contacta al administrador." };
+  if (!u.hash) return { ok: false, error: "Usuario o contraseña incorrectos." };
 
   const h = await sha256(passStr);
   const esCorrecto = (h === String(u.hash || "").toLowerCase());
@@ -682,3 +692,44 @@ function submodulosVisibles(moduloId) {
   const todos = SUBMODULOS[moduloId] || [];
   return todos.filter((sm) => !sm.permiso || can(sm.permiso));
 }
+
+/* ---------- Reporte de errores de frontend a telemetría ---------- */
+(function () {
+  let _reportes = 0;
+  window.pulsoReportError = function (tipo, mensaje) {
+    if (_reportes >= 10) return;
+    _reportes++;
+    try {
+      const pagina = location.pathname.split("/").pop() || "inicio";
+      const payload = JSON.stringify({
+        tipo: tipo,
+        mensaje: String(mensaje).slice(0, 255),
+        pagina: pagina
+      });
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "application/json" });
+        navigator.sendBeacon("api.php?action=track_error", blob);
+      } else {
+        fetch("api.php?action=track_error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch (e) {}
+  };
+
+  window.addEventListener("error", function (e) {
+    try {
+      const file = (e.filename || "").split("/").pop();
+      window.pulsoReportError("js_error", (e.message || "") + " @" + file + ":" + e.lineno);
+    } catch (_) {}
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    try {
+      window.pulsoReportError("promesa_rechazada", String((e.reason && e.reason.message) || e.reason));
+    } catch (_) {}
+  });
+})();

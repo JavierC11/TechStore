@@ -4,8 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+ENV_ARGS=()
+if [ -f .env ]; then
+  ENV_ARGS=(--env-file .env)
+fi
+
 echo "Deteniendo únicamente el Portal E-commerce (simulación de caída MySQL/Web)..."
-docker compose -f portal/docker-compose.yml stop
+docker compose ${ENV_ARGS[@]+"${ENV_ARGS[@]}"} -f portal/docker-compose.yml stop
 
 echo ""
 echo "El Portal Tech Store está DETENIDO mientras Prometheus y Grafana siguen activos."

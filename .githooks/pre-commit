@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Guardia antisecretos — Tech Store (Grupo #3)
+# Bloquea commits que incluyan archivos sensibles o valores del .env local.
+# Se activa con: git config core.hooksPath .githooks  (lo hace iniciar.sh/.bat)
+# Saltar solo en emergencias: git commit --no-verify
+# =============================================================================
+set -u
+
+ROOT="$(git rev-parse --show-toplevel)"
+ENV_FILE="$ROOT/TechStore/TechStore_v1/.env"
+fallo=0
+
+# 1. Archivos que nunca deben versionarse
+bloqueados=$(git diff --cached --name-only --diff-filter=ACMR | grep -Ei \
+  '(^|/)\.env$|(^|/)\.env\.(local|prod|dev)$|(^|/)credenciales[^/]*\.txt$|(^|/)secrets/|\.sql\.gz$|\.dump$|(^|/)backups/[^.]|\.pem$|\.key$' \
+  | grep -v '\.env\.example$' || true)
+if [ -n "$bloqueados" ]; then
+  echo "[pre-commit] BLOQUEADO: archivos sensibles en el commit:"
+  echo "$bloqueados" | sed 's/^/   - /'
+  fallo=1
+fi
+
+# 2. Valores secretos del .env local dentro del diff
+if [ -f "$ENV_FILE" ]; then
+  diff_txt=$(git diff --cached -U0 --no-color --diff-filter=ACMR | grep '^+' | grep -v '^+++' || true)
+  while IFS= read -r linea || [ -n "$linea" ]; do
+    linea="${linea%$'\r'}"
+    case "$linea" in ''|\#*) continue ;; esac
+    clave="${linea%%=*}"
+    valor="${linea#*=}"
+    case "$clave" in *PASS*|*PASSWORD*|*TOKEN*|*SECRET*) ;; *) continue ;; esac
+    [ ${#valor} -lt 6 ] && continue
+    [ "$valor" = "CAMBIAR_ME" ] && continue
+    if printf '%s' "$diff_txt" | grep -qF -- "$valor"; then
+      echo "[pre-commit] BLOQUEADO: el valor de $clave (.env) aparece en los cambios."
+      fallo=1
+    fi
+  done < "$ENV_FILE"
+fi
+
+if [ "$fallo" -ne 0 ]; then
+  echo "[pre-commit] Quita los secretos del commit (git restore --staged <archivo>) y vuelve a intentar."
+  exit 1
+fi
+exit 0

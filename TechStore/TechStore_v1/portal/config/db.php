@@ -34,9 +34,7 @@ function getPDO(): ?PDO {
     if ($envHost !== '') {
         $candidates[] = ['host' => $envHost, 'port' => $envPort, 'db' => $envName, 'user' => $envUser, 'pass' => $envPass];
     }
-    // Candidatos locales (Docker expuesto en 3307 o XAMPP local en 3306)
-    $candidates[] = ['host' => 'portal-db', 'port' => '3306', 'db' => 'digyfenix_pulso', 'user' => 'pulso_user', 'pass' => 'Pulso@2026'];
-    $candidates[] = ['host' => '127.0.0.1', 'port' => '3307', 'db' => 'digyfenix_pulso', 'user' => 'pulso_user', 'pass' => 'Pulso@2026'];
+    // Candidato local XAMPP (127.0.0.1:3306)
     $candidates[] = ['host' => '127.0.0.1', 'port' => '3306', 'db' => 'digyfenix_pulso', 'user' => 'root', 'pass' => ''];
 
     foreach ($candidates as $c) {
@@ -76,6 +74,11 @@ function getPDO(): ?PDO {
     return null;
 }
 
+function pulsoEnvHash(string $var): string {
+    $v = getenv($var);
+    return ($v !== false && $v !== '') ? hash('sha256', trim($v)) : bin2hex(random_bytes(32));
+}
+
 /**
  * Crea las tablas necesarias en MySQL y puebla los datos iniciales si están vacías.
  */
@@ -99,6 +102,7 @@ function ensureSchemaAndSeed(PDO $pdo, bool $force = false): void {
                 migrateLegacyDataIfNeeded($pdo);
                 seedOrdersIfEmpty($pdo, false);
                 seedTelemetryIfEmpty($pdo, false);
+                aplicarCredencialesEntorno($pdo);
                 return;
             }
         } catch (Throwable $e) {
@@ -279,6 +283,70 @@ function ensureSchemaAndSeed(PDO $pdo, bool $force = false): void {
     ");
 
     seedInitialDatabase($pdo, $force);
+    aplicarCredencialesEntorno($pdo);
+}
+
+/**
+ * Aplica las contraseñas definidas en las variables de entorno (.env) a las cuentas del sistema.
+ */
+function aplicarCredencialesEntorno(PDO $pdo): void {
+    try {
+        $pAdmin   = getenv('PORTAL_ADMIN_PASS');
+        $pStaff   = getenv('PORTAL_STAFF_PASS');
+        $pGrupo3  = getenv('PORTAL_GRUPO3_PASS');
+        $pTienda  = getenv('TIENDA_DEMO_PASS');
+
+        if ($pAdmin === false || $pAdmin === '' ||
+            $pStaff === false || $pStaff === '' ||
+            $pGrupo3 === false || $pGrupo3 === '' ||
+            $pTienda === false || $pTienda === '') {
+            return;
+        }
+
+        $vAdmin   = trim((string)$pAdmin);
+        $vStaff   = trim((string)$pStaff);
+        $vGrupo3  = trim((string)$pGrupo3);
+        $vTienda  = trim((string)$pTienda);
+
+        if ($vAdmin === '' || $vStaff === '' || $vGrupo3 === '' || $vTienda === '') {
+            return;
+        }
+
+        $huella = hash('sha256', implode('|', [$vAdmin, $vStaff, $vGrupo3, $vTienda]));
+
+        $stmtCfg = $pdo->prepare("SELECT `valor` FROM `configuracion_sitio` WHERE `clave` = 'credenciales_env_huella'");
+        $stmtCfg->execute();
+        $actual = $stmtCfg->fetchColumn();
+        if ($actual === $huella) {
+            return;
+        }
+
+        $stmtUp = $pdo->prepare("UPDATE `usuarios` SET `hash_clave` = ? WHERE `username` = ?");
+        // admin -> sha256(PORTAL_ADMIN_PASS)
+        $stmtUp->execute([hash('sha256', $vAdmin), 'admin']);
+
+        // df_admin, df_contact, df_bodega, df_logistica, df_comercial -> sha256(PORTAL_STAFF_PASS)
+        $hStaff = hash('sha256', $vStaff);
+        foreach (['df_admin', 'df_contact', 'df_bodega', 'df_logistica', 'df_comercial'] as $usr) {
+            $stmtUp->execute([$hStaff, $usr]);
+        }
+
+        // carlos.lopez, victor.castillo, oscar.ortiz, emmanuel.ajsivinac -> sha256(PORTAL_GRUPO3_PASS)
+        $hGrupo3 = hash('sha256', $vGrupo3);
+        foreach (['carlos.lopez', 'victor.castillo', 'oscar.ortiz', 'emmanuel.ajsivinac'] as $usr) {
+            $stmtUp->execute([$hGrupo3, $usr]);
+        }
+
+        // UPDATE cuentas_tienda SET hash_clave=? WHERE email='cliente@demo.com' -> sha256(TIENDA_DEMO_PASS)
+        $stmtCta = $pdo->prepare("UPDATE `cuentas_tienda` SET `hash_clave` = ? WHERE `email` = 'cliente@demo.com'");
+        $stmtCta->execute([hash('sha256', $vTienda)]);
+
+        // INSERT ... ON DUPLICATE KEY UPDATE de 'credenciales_env_huella' con descripcion 'Huella de credenciales demo aplicadas desde .env'
+        $stmtSave = $pdo->prepare("INSERT INTO `configuracion_sitio` (`clave`, `valor`, `descripcion`) VALUES ('credenciales_env_huella', ?, 'Huella de credenciales demo aplicadas desde .env') ON DUPLICATE KEY UPDATE `valor` = VALUES(`valor`), `descripcion` = VALUES(`descripcion`)");
+        $stmtSave->execute([$huella]);
+    } catch (Throwable $e) {
+        // Ignorar errores
+    }
 }
 
 /**
@@ -286,24 +354,6 @@ function ensureSchemaAndSeed(PDO $pdo, bool $force = false): void {
  */
 function migrateLegacyDataIfNeeded(PDO $pdo): void {
     try {
-        // 1. Actualizar solo hashes que coinciden exactamente con los de la semilla antigua
-        $legacyMap = [
-            'admin'              => ['old' => '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'new' => 'a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408'],
-            'carlos.lopez'       => ['old' => '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'new' => '104937774c7abf0d900bd80332f1e3815b9a052c4b00fab4d271263bb2423689'],
-            'victor.castillo'    => ['old' => '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'new' => 'b6d5af78d1361603dfb57e5782d36ebeda101619f6e06edcdd041bb00b5092a1'],
-            'oscar.ortiz'        => ['old' => '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'new' => 'dd07d83636335b578ad481994a5fd68a5d9f53b4a0d505cce562cfbc69cd0838'],
-            'emmanuel.ajsivinac' => ['old' => '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'new' => 'acdf94c530b9e70ba13ec06182a4482eb28d984ae102b20445dab495c9fcec76'],
-        ];
-        $stmtUp = $pdo->prepare("UPDATE `usuarios` SET `hash_clave` = ? WHERE `username` = ? AND `hash_clave` = ?");
-        foreach ($legacyMap as $usr => $hashes) {
-            $stmtUp->execute([$hashes['new'], $usr, $hashes['old']]);
-        }
-        $stmtUp->execute([
-            'b6d5af78d1361603dfb57e5782d36ebeda101619f6e06edcdd041bb00b5092a1',
-            'victor.castillo',
-            'b6d5af78d1361603dfb57e5782d36ebeda101619f6e06edcdd041bb00b5092a',
-        ]);
-
         // 2. Si `pedidos` aún tiene los SKUs viejos de hogar (DF-103/DF-201), resembrar pedidos, rutas y telemetría real
         $badOrders = (int)$pdo->query("SELECT COUNT(*) FROM `pedidos` WHERE `items_json` LIKE '%DF-10%' OR `items_json` LIKE '%DF-20%' OR `ruta_id` LIKE 'RUT-2026-%'")->fetchColumn();
         if ($badOrders > 0) {
@@ -455,17 +505,17 @@ function seedInitialDatabase(PDO $pdo, bool $force = false): void {
 
     // 5. Usuarios (Cuentas operativas base + integrantes Grupo #3 con credenciales oficiales)
     $usuarios = [
-        ['df_admin', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Valeria Morales', 'vmorales@digyfenix.com', 'Administrador', 1, 1],
-        ['df_contact', 'd0ec30a68c45c786c252bd384fea800debd4e0b25ee752670ad8bcddee2d7b2d', 'Diego Herrera', 'dherrera@digyfenix.com', 'Contact Center', 1, 1],
-        ['df_bodega', '0ba7383ea34b483e49c019270543f32d3dbca09795c24050e8a746b70f0e5644', 'Marco Tulio Reyes', 'mreyes@digyfenix.com', 'Bodega', 1, 1],
-        ['df_logistica', 'dbfadc6cec5de2fa4c566dd1f909d1577be428a3f0f8f85b2d498fd797a0027e', 'Sofía Castellanos', 'scastellanos@digyfenix.com', 'Logística', 1, 1],
-        ['df_comercial', '898ac5b60209a642ad45c3b553c5401800acf775e4a992d289f26f1b416675dd', 'Andrés Solórzano', 'asolorzano@digyfenix.com', 'Comercial', 1, 1],
-        // Integrantes Grupo #3 (Dev1@Grupo3 .. Qa4@Grupo3)
-        ['carlos.lopez', '104937774c7abf0d900bd80332f1e3815b9a052c4b00fab4d271263bb2423689', 'Carlos Daniel López (Grupo #3)', 'clopez@telematica.edu.gt', 'Administrador', 1, 1],
-        ['victor.castillo', 'b6d5af78d1361603dfb57e5782d36ebeda101619f6e06edcdd041bb00b5092a1', 'Victor Javier Castillo (Grupo #3)', 'vcastillo@telematica.edu.gt', 'Comercial', 1, 1],
-        ['oscar.ortiz', 'dd07d83636335b578ad481994a5fd68a5d9f53b4a0d505cce562cfbc69cd0838', 'Oscar Geovany Ortíz (Grupo #3)', 'oortiz@telematica.edu.gt', 'Logística', 1, 1],
-        ['emmanuel.ajsivinac', 'acdf94c530b9e70ba13ec06182a4482eb28d984ae102b20445dab495c9fcec76', 'Emmanuel Alexander Ajsivinac (Grupo #3)', 'eajsivinac@telematica.edu.gt', 'Bodega', 1, 1],
-        ['admin', 'a36aef5a11c4073fbe60314fc9df530a9d5f986533594d1f5190742ff9e0e408', 'Administrador General', 'admin@techstore.com.gt', 'Administrador', 1, 1],
+        ['df_admin', pulsoEnvHash('PORTAL_STAFF_PASS'), 'Valeria Morales', 'vmorales@digyfenix.com', 'Administrador', 1, 1],
+        ['df_contact', pulsoEnvHash('PORTAL_STAFF_PASS'), 'Diego Herrera', 'dherrera@digyfenix.com', 'Contact Center', 1, 1],
+        ['df_bodega', pulsoEnvHash('PORTAL_STAFF_PASS'), 'Marco Tulio Reyes', 'mreyes@digyfenix.com', 'Bodega', 1, 1],
+        ['df_logistica', pulsoEnvHash('PORTAL_STAFF_PASS'), 'Sofía Castellanos', 'scastellanos@digyfenix.com', 'Logística', 1, 1],
+        ['df_comercial', pulsoEnvHash('PORTAL_STAFF_PASS'), 'Andrés Solórzano', 'asolorzano@digyfenix.com', 'Comercial', 1, 1],
+        // Integrantes Grupo #3 (clave en PORTAL_GRUPO3_PASS del .env)
+        ['carlos.lopez', pulsoEnvHash('PORTAL_GRUPO3_PASS'), 'Carlos Daniel López (Grupo #3)', 'clopez@telematica.edu.gt', 'Administrador', 1, 1],
+        ['victor.castillo', pulsoEnvHash('PORTAL_GRUPO3_PASS'), 'Victor Javier Castillo (Grupo #3)', 'vcastillo@telematica.edu.gt', 'Comercial', 1, 1],
+        ['oscar.ortiz', pulsoEnvHash('PORTAL_GRUPO3_PASS'), 'Oscar Geovany Ortíz (Grupo #3)', 'oortiz@telematica.edu.gt', 'Logística', 1, 1],
+        ['emmanuel.ajsivinac', pulsoEnvHash('PORTAL_GRUPO3_PASS'), 'Emmanuel Alexander Ajsivinac (Grupo #3)', 'eajsivinac@telematica.edu.gt', 'Bodega', 1, 1],
+        ['admin', pulsoEnvHash('PORTAL_ADMIN_PASS'), 'Administrador General', 'admin@techstore.com.gt', 'Administrador', 1, 1],
     ];
     $stmtUsr = $pdo->prepare("INSERT INTO `usuarios` (`username`, `hash_clave`, `nombre`, `email`, `rol_id`, `activo`, `base`) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE `hash_clave` = VALUES(`hash_clave`), `nombre` = VALUES(`nombre`), `email` = VALUES(`email`), `rol_id` = VALUES(`rol_id`), `activo` = 1, `base` = VALUES(`base`)");
     foreach ($usuarios as $u) {
@@ -533,7 +583,7 @@ function seedInitialDatabase(PDO $pdo, bool $force = false): void {
         'cliente@demo.com',
         'CLI-0001',
         'Ana Lucía Morales Pérez',
-        'c383f8002fb5d3448518471a4527097d458b7e4661e89259bcdc44ed07d1094b', // Cliente@2026
+        pulsoEnvHash('TIENDA_DEMO_PASS'),
         '2026-02-14 15:20:00'
     ]);
 
@@ -868,7 +918,8 @@ function getSiteConfig(): array {
         return $defaults;
     }
     try {
-        $rows = $pdo->query("SELECT `clave`, `valor` FROM `configuracion_sitio`")->fetchAll();
+        // La huella de credenciales es interna: nunca se publica en el snapshot del navegador
+        $rows = $pdo->query("SELECT `clave`, `valor` FROM `configuracion_sitio` WHERE `clave` <> 'credenciales_env_huella'")->fetchAll();
         foreach ($rows as $r) {
             $defaults[$r['clave']] = $r['valor'];
         }
@@ -938,7 +989,6 @@ function getPulsoSnapshot(): array {
         $users = [];
         foreach ($usrRows as $ur) {
             $users[$ur['username']] = [
-                'hash'   => $ur['hash_clave'],
                 'name'   => $ur['nombre'],
                 'email'  => $ur['email'],
                 'role'   => $ur['rol_id'],
@@ -972,7 +1022,6 @@ function getPulsoSnapshot(): array {
                 'email'     => $ctr['email'],
                 'clienteId' => $ctr['cliente_id'],
                 'nombre'    => $ctr['nombre'],
-                'hash'      => $ctr['hash_clave'],
                 'creadoEn'  => date('c', strtotime($ctr['creado_en'])),
             ];
         }

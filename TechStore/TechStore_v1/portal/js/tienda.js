@@ -5,20 +5,8 @@ const ENVIO_BASE = Number(_TCFG.envio_base) >= 0 ? Number(_TCFG.envio_base) : 35
 const ENVIO_GRATIS_DESDE = Number(_TCFG.envio_gratis_desde) > 0 ? Number(_TCFG.envio_gratis_desde) : 500;
 
 function getCuentas() {
-  let c = leerLS(LS_CTA);
-  const hashDemo = "c383f8002fb5d3448518471a4527097d458b7e4661e89259bcdc44ed07d1094b"; // Cliente@2026
-  if (!Array.isArray(c) || !c.length) {
-    c = [{ email: "cliente@demo.com", clienteId: "CLI-0001", nombre: "Ana Lucía Morales Pérez",
-      hash: hashDemo, creadoEn: "2026-02-14T15:20:00Z" }];
-    guardarLS(LS_CTA, c);
-  } else {
-    const demo = c.find((x) => x.email === "cliente@demo.com");
-    if (demo && demo.hash !== hashDemo) {
-      demo.hash = hashDemo;
-      guardarLS(LS_CTA, c);
-    }
-  }
-  return c;
+  const c = leerLS(LS_CTA);
+  return (Array.isArray(c) && c.length) ? c : [];
 }
 function getCliSesion() { try { return JSON.parse(sessionStorage.getItem(SS_CLI) || "null"); } catch { return null; } }
 function setCliSesion(s) { sessionStorage.setItem(SS_CLI, JSON.stringify(s)); }
@@ -34,11 +22,34 @@ function requireCliente() {
 }
 
 async function ingresarCliente(email, clave) {
-  const e = String(email || "").trim().toLowerCase(), c = getCuentas().find((x) => x.email === e);
+  const e = String(email || "").trim().toLowerCase();
   const claveStr = String(clave || "").trim();
-  const h = await sha256(claveStr);
-  if (!c || h !== c.hash) return { ok: false, error: "Correo o contraseña incorrectos." };
-  const s = { email: c.email, clienteId: c.clienteId, nombre: c.nombre }; setCliSesion(s); return { ok: true, sesion: s };
+
+  try {
+    const res = await fetch("api.php?action=login_tienda", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: e, clave: claveStr })
+    });
+    const data = await res.json();
+    if (data && data.ok && data.cuenta) {
+      const s = { email: data.cuenta.email, clienteId: data.cuenta.clienteId, nombre: data.cuenta.nombre };
+      setCliSesion(s);
+      return { ok: true, sesion: s };
+    }
+    if (data && data.ok === false) {
+      return { ok: false, error: data.error || "Correo o contraseña incorrectos." };
+    }
+  } catch (err) {
+    const c = getCuentas().find((x) => x.email === e);
+    if (!c || !c.hash) return { ok: false, error: "Correo o contraseña incorrectos." };
+    const h = await sha256(claveStr);
+    if (h !== c.hash) return { ok: false, error: "Correo o contraseña incorrectos." };
+    const s = { email: c.email, clienteId: c.clienteId, nombre: c.nombre };
+    setCliSesion(s);
+    return { ok: true, sesion: s };
+  }
+  return { ok: false, error: "Correo o contraseña incorrectos." };
 }
 async function registrarCliente(d) {
   const email = String(d.email || "").trim().toLowerCase(), nombre = String(d.nombre || "").trim();
@@ -87,19 +98,35 @@ function totalesCarrito(items) {
 /* ---------- Crear pedido desde la tienda (queda "Por aprobar") ---------- */
 function crearPedidoWeb(datos) {
   const s = getCliSesion(), cli = s && getCliente(s.clienteId), items = itemsCarrito();
-  if (!cli || !items.length) return { ok: false, error: "Tu carrito está vacío." };
-  for (const it of items) { const p = prodDe(it.sku); if (!p || it.cantidad > p.stock) return { ok: false, error: `Stock insuficiente de ${it.nombre}.` }; }
+  if (!cli || !items.length) {
+    const err = "Tu carrito está vacío.";
+    if (window.pulsoReportError) window.pulsoReportError('checkout_fallido', err);
+    return { ok: false, error: err };
+  }
+  for (const it of items) {
+    const p = prodDe(it.sku);
+    if (!p || it.cantidad > p.stock) {
+      const err = `Stock insuficiente de ${it.nombre}.`;
+      if (window.pulsoReportError) window.pulsoReportError('checkout_fallido', err);
+      return { ok: false, error: err };
+    }
+  }
   const t = totalesCarrito(items), ahora = new Date().toISOString();
   cli.entrega = { ...datos.entrega }; cli.facturacion = { ...datos.facturacion }; saveCliente(cli);
-  const ped = savePedido({
-    id: nextId(), estado: "Por aprobar", fecha: ahora, actualizado: ahora,
-    clienteId: cli.id, cliente: { nombre: cli.nombre, nit: cli.nit, telefono: cli.telefono, email: cli.email, tipo: cli.tipo },
-    entrega: datos.entrega, facturacion: datos.facturacion, items, envio: t.envio, totales: t,
-    canal: "Tienda web", pago: datos.pago, prioridad: "Normal", franja: datos.franja, fechaEntrega: datos.fechaEntrega,
-    obsCliente: datos.obs || "", notasInternas: "Pedido ingresado por el cliente en la tienda en línea.", creadoPor: "Tienda web (cliente)",
-    checkoutRefId: datos.checkoutRefId || "",
-  });
-  guardarLS(LS_CAR, [], true); return { ok: true, pedido: ped };
+  try {
+    const ped = savePedido({
+      id: nextId(), estado: "Por aprobar", fecha: ahora, actualizado: ahora,
+      clienteId: cli.id, cliente: { nombre: cli.nombre, nit: cli.nit, telefono: cli.telefono, email: cli.email, tipo: cli.tipo },
+      entrega: datos.entrega, facturacion: datos.facturacion, items, envio: t.envio, totales: t,
+      canal: "Tienda web", pago: datos.pago, prioridad: "Normal", franja: datos.franja, fechaEntrega: datos.fechaEntrega,
+      obsCliente: datos.obs || "", notasInternas: "Pedido ingresado por el cliente en la tienda en línea.", creadoPor: "Tienda web (cliente)",
+      checkoutRefId: datos.checkoutRefId || "",
+    });
+    guardarLS(LS_CAR, [], true); return { ok: true, pedido: ped };
+  } catch (err) {
+    if (window.pulsoReportError) window.pulsoReportError('checkout_fallido', 'Error al guardar pedido: ' + (err && err.message ? err.message : err));
+    throw err;
+  }
 }
 function misPedidos(clienteId) { return getPedidos().filter((p) => p.clienteId === clienteId && p.estado !== "Borrador"); }
 

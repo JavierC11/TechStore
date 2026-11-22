@@ -119,16 +119,18 @@ if ($action === 'prometheus' || $action === 'metrics') {
     echo "# HELP pulso_pedidos_por_estado Pedidos distribuidos por fase del ciclo operativo\n";
     echo "# TYPE pulso_pedidos_por_estado gauge\n";
     foreach ($pedPorEstado as $est => $cant) {
-        $estNorm = str_replace(' ', '_', $est);
-        echo "pulso_pedidos_por_estado{estado=\"{$estNorm}\",etiqueta=\"{$est}\"} {$cant}\n";
+        $estNorm = promLabel(str_replace(' ', '_', $est));
+        $estLabel = promLabel($est);
+        echo "pulso_pedidos_por_estado{estado=\"{$estNorm}\",etiqueta=\"{$estLabel}\"} {$cant}\n";
     }
     echo "\n";
 
     echo "# HELP pulso_pedidos_por_canal Pedidos distribuidos por canal de venta\n";
     echo "# TYPE pulso_pedidos_por_canal gauge\n";
     foreach ($pedPorCanal as $cn => $cant) {
-        $cnNorm = str_replace(' ', '_', $cn);
-        echo "pulso_pedidos_por_canal{canal=\"{$cnNorm}\",etiqueta=\"{$cn}\"} {$cant}\n";
+        $cnNorm = promLabel(str_replace(' ', '_', $cn));
+        $cnLabel = promLabel($cn);
+        echo "pulso_pedidos_por_canal{canal=\"{$cnNorm}\",etiqueta=\"{$cnLabel}\"} {$cant}\n";
     }
     echo "\n";
 
@@ -159,7 +161,37 @@ if ($action === 'prometheus' || $action === 'metrics') {
 
     echo "# HELP pulso_usuarios_activos Total de operadores y administradores activos en MySQL\n";
     echo "# TYPE pulso_usuarios_activos gauge\n";
-    echo "pulso_usuarios_activos {$totalUsr}\n";
+    echo "pulso_usuarios_activos {$totalUsr}\n\n";
+
+    ensureMonitoreoTables($pdo);
+
+    echo "# HELP techstore_errores_frontend_total Total acumulado de errores de frontend por pagina y tipo\n";
+    echo "# TYPE techstore_errores_frontend_total gauge\n";
+    $stmtErrTot = $pdo->query("SELECT `pagina`, `tipo`, COUNT(*) AS `cnt` FROM `errores_frontend` GROUP BY `pagina`, `tipo`");
+    while ($r = $stmtErrTot->fetch()) {
+        $pEsc = promLabel((string)$r['pagina']);
+        $tEsc = promLabel((string)$r['tipo']);
+        $cnt  = (int)$r['cnt'];
+        echo "techstore_errores_frontend_total{pagina=\"{$pEsc}\",tipo=\"{$tEsc}\"} {$cnt}\n";
+    }
+    echo "\n";
+
+    $err15m = (int)$pdo->query("SELECT COUNT(*) FROM `errores_frontend` WHERE `ts` >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)")->fetchColumn();
+    echo "# HELP techstore_errores_frontend_15m Total de errores de frontend en los ultimos 15 minutos\n";
+    echo "# TYPE techstore_errores_frontend_15m gauge\n";
+    echo "techstore_errores_frontend_15m {$err15m}\n\n";
+
+    echo "# HELP techstore_alertas_webhook_recibidas_total Total de alertas recibidas via webhook de Alertmanager por estado\n";
+    echo "# TYPE techstore_alertas_webhook_recibidas_total gauge\n";
+    $alRows = $pdo->query("SELECT `estado`, COUNT(*) AS `cnt` FROM `alertas_recibidas` GROUP BY `estado`")->fetchAll();
+    $estadosAl = ['firing' => 0, 'resolved' => 0];
+    foreach ($alRows as $r) {
+        $estadosAl[(string)$r['estado']] = (int)$r['cnt'];
+    }
+    foreach ($estadosAl as $stK => $stCnt) {
+        $stEsc = promLabel($stK);
+        echo "techstore_alertas_webhook_recibidas_total{estado=\"{$stEsc}\"} {$stCnt}\n";
+    }
     exit;
 }
 
@@ -236,6 +268,35 @@ try {
             $bStmt = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, ?, ?)");
             $bStmt->execute([date('Y-m-d H:i:s'), $u['username'], 'login', 'Inicio de sesión exitoso desde portal web (' . $u['rol_id'] . ')']);
             echo json_encode(['ok' => true, 'session' => $session]);
+            exit;
+
+        case 'login_tienda':
+            $emailIn = strtolower(trim((string)($jsonBody['email'] ?? $_POST['email'] ?? '')));
+            $claveIn = trim((string)($jsonBody['clave'] ?? $_POST['clave'] ?? ''));
+            if ($emailIn === '' || $claveIn === '') {
+                echo json_encode(['ok' => false, 'error' => 'Correo o contraseña incorrectos.']);
+                exit;
+            }
+            $stmtCta = $pdo->prepare("SELECT `email`, `cliente_id`, `nombre`, `hash_clave` FROM `cuentas_tienda` WHERE LOWER(`email`) = ?");
+            $stmtCta->execute([$emailIn]);
+            $cta = $stmtCta->fetch();
+            if (!$cta) {
+                echo json_encode(['ok' => false, 'error' => 'Correo o contraseña incorrectos.']);
+                exit;
+            }
+            $passHash = hash('sha256', $claveIn);
+            if (!hash_equals(strtolower((string)$cta['hash_clave']), strtolower($passHash))) {
+                echo json_encode(['ok' => false, 'error' => 'Correo o contraseña incorrectos.']);
+                exit;
+            }
+            echo json_encode([
+                'ok' => true,
+                'cuenta' => [
+                    'email'     => $cta['email'],
+                    'clienteId' => $cta['cliente_id'],
+                    'nombre'    => $cta['nombre'],
+                ]
+            ]);
             exit;
 
         case 'logout':
@@ -342,7 +403,7 @@ try {
                     ON DUPLICATE KEY UPDATE
                         `cliente_id` = VALUES(`cliente_id`),
                         `nombre` = VALUES(`nombre`),
-                        `hash_clave` = VALUES(`hash_clave`)
+                        `hash_clave` = IF(VALUES(`hash_clave`) = '', `hash_clave`, VALUES(`hash_clave`))
                 ");
                 foreach ($val as $ct) {
                     if (!isset($ct['email'])) continue;
@@ -589,12 +650,21 @@ try {
                     echo json_encode(['ok' => false, 'error' => 'Requiere rol Administrador en sesión activa.']);
                     exit;
                 }
-                $pdo->exec("DELETE FROM `usuarios` WHERE `base` = 0");
+                // Borrar solo los usuarios no-base que ya no vienen en la lista (el navegador no recibe hashes:
+                // un DELETE total + INSERT dejaría a los usuarios existentes sin contraseña).
+                $keepNames = array_map('strval', array_keys($val));
+                if ($keepNames) {
+                    $ph = implode(',', array_fill(0, count($keepNames), '?'));
+                    $del = $pdo->prepare("DELETE FROM `usuarios` WHERE `base` = 0 AND `username` NOT IN ($ph)");
+                    $del->execute($keepNames);
+                } else {
+                    $pdo->exec("DELETE FROM `usuarios` WHERE `base` = 0");
+                }
                 $stmt = $pdo->prepare("
                     INSERT INTO `usuarios` (`username`, `hash_clave`, `nombre`, `email`, `rol_id`, `activo`, `base`)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
-                        `hash_clave` = VALUES(`hash_clave`),
+                        `hash_clave` = IF(VALUES(`hash_clave`) = '', `hash_clave`, VALUES(`hash_clave`)),
                         `nombre` = VALUES(`nombre`),
                         `email` = VALUES(`email`),
                         `rol_id` = VALUES(`rol_id`),
@@ -627,6 +697,93 @@ try {
             $stmt->execute([date('Y-m-d H:i:s'), $user, $act, $det]);
             echo json_encode(['ok' => true]);
             break;
+
+        case 'track_error':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                echo json_encode(['ok' => false]);
+                exit;
+            }
+            $tipo = (string)($jsonBody['tipo'] ?? '');
+            if (!in_array($tipo, ['js_error', 'promesa_rechazada', 'checkout_fallido', 'api_error'], true)) {
+                http_response_code(400);
+                echo json_encode(['ok' => false, 'error' => 'Tipo de error inválido']);
+                exit;
+            }
+            $pagRaw = (string)($jsonBody['pagina'] ?? '');
+            $pagClean = preg_replace('/[^a-zA-Z0-9_\-\.\/]/', '_', $pagRaw);
+            $pagina = substr($pagClean !== '' ? $pagClean : 'desconocida', 0, 80);
+            $mensaje = substr((string)($jsonBody['mensaje'] ?? ''), 0, 255);
+            $ipHash = substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . 'techstore'), 0, 16);
+
+            ensureMonitoreoTables($pdo);
+
+            $chkRate = $pdo->prepare("SELECT COUNT(*) FROM `errores_frontend` WHERE `ip_hash` = ? AND `ts` >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)");
+            $chkRate->execute([$ipHash]);
+            if ((int)$chkRate->fetchColumn() >= 30) {
+                http_response_code(429);
+                echo json_encode(['ok' => false, 'error' => 'Demasiados reportes']);
+                exit;
+            }
+
+            $insErr = $pdo->prepare("INSERT INTO `errores_frontend` (`ts`, `pagina`, `tipo`, `mensaje`, `ip_hash`) VALUES (?, ?, ?, ?, ?)");
+            $insErr->execute([date('Y-m-d H:i:s'), $pagina, $tipo, $mensaje, $ipHash]);
+            echo json_encode(['ok' => true]);
+            exit;
+
+        case 'alert_webhook':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                http_response_code(405);
+                echo json_encode(['ok' => false]);
+                exit;
+            }
+            $token = (string)getenv('ALERT_WEBHOOK_TOKEN');
+            $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? (function_exists('getallheaders') ? (getallheaders()['Authorization'] ?? '') : '');
+            if ($token === '' || !hash_equals('Bearer ' . $token, trim((string)$auth))) {
+                http_response_code(401);
+                echo json_encode(['ok' => false]);
+                exit;
+            }
+
+            ensureMonitoreoTables($pdo);
+
+            $alerts = is_array($jsonBody['alerts'] ?? null) ? $jsonBody['alerts'] : [];
+            $alerts = array_slice($alerts, 0, 50);
+            $recibidas = 0;
+            $insAlert = $pdo->prepare("INSERT INTO `alertas_recibidas` (`ts`, `alertname`, `estado`, `severidad`, `tipo_monitoreo`, `resumen`, `inicio`) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            $insBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'alertmanager', ?, ?)");
+            $now = date('Y-m-d H:i:s');
+
+            foreach ($alerts as $al) {
+                $labels = is_array($al['labels'] ?? null) ? $al['labels'] : [];
+                $annotations = is_array($al['annotations'] ?? null) ? $al['annotations'] : [];
+                $alertname = substr((string)($labels['alertname'] ?? 'Alerta'), 0, 120);
+                $estado = substr((string)($al['status'] ?? 'firing'), 0, 16);
+                $severidad = isset($labels['severity']) ? substr((string)$labels['severity'], 0, 20) : null;
+                $tipoMonitoreo = substr((string)($labels['tipo_monitoreo'] ?? ($labels['kpi'] ?? '')), 0, 30);
+                $resumen = substr((string)($annotations['summary'] ?? ($annotations['description'] ?? '')), 0, 255);
+                $inicio = isoToMysql($al['startsAt'] ?? null);
+
+                $insAlert->execute([$now, $alertname, $estado, $severidad, $tipoMonitoreo, $resumen, $inicio]);
+                $insBit->execute([$now, 'alerta.' . $estado, substr("{$alertname}: {$resumen}", 0, 255)]);
+                $recibidas++;
+            }
+            echo json_encode(['ok' => true, 'recibidas' => $recibidas]);
+            exit;
+
+        case 'alertas_recientes':
+            if (session_status() === PHP_SESSION_NONE) {
+                session_start();
+            }
+            if (($_SESSION['df_session']['role'] ?? '') !== 'Administrador') {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Acceso denegado: requiere rol Administrador']);
+                exit;
+            }
+            ensureMonitoreoTables($pdo);
+            $rows = $pdo->query("SELECT `id`, `ts`, `alertname`, `estado`, `severidad`, `tipo_monitoreo`, `resumen`, `inicio` FROM `alertas_recibidas` ORDER BY `id` DESC LIMIT 50")->fetchAll(PDO::FETCH_ASSOC);
+            echo json_encode(['ok' => true, 'alertas' => $rows]);
+            exit;
 
         case 'reset_demo':
             if (($_SESSION['df_session']['role'] ?? '') !== 'Administrador') {

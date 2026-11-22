@@ -19,6 +19,8 @@ Dockerfile    text eol=lf
 *.txt         text eol=lf
 .gitignore    text eol=lf
 .gitkeep      text eol=lf
+.githooks/*   text eol=lf
+crontab       text eol=lf
 
 # Scripts Batch exclusivos de Windows -> CRLF obligatorio
 *.bat         text eol=crlf

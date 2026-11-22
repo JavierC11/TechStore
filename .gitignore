@@ -15,8 +15,20 @@ node_modules/
 
 # Variables de entorno locales (usar .env.example como plantilla)
 .env
-.env.local
+.env.*
 *.env
+!.env.example
+
+# Secretos y credenciales (nunca versionar)
+credenciales*.txt
+secrets/
+*.pem
+*.key
+
+# Respaldos de base de datos (cron de respaldo MySQL)
+backups/
+*.sql.gz
+*.dump
 
 # Archivos multimedia subidos en ejecución local (conservar carpeta en Git)
 TechStore/TechStore_v1/portal/uploads/productos/*

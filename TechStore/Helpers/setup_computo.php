@@ -479,16 +479,16 @@ echo "✓ 28 Productos de cómputo insertados exitosamente (4 sin stock, 4 stock
 
 // 4. Actualizar contraseñas de usuarios en MySQL
 $usuarios = [
-    ['df_admin', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Valeria Morales', 'vmorales@digyfenix.com', 'Administrador', 1, 1],
-    ['df_contact', 'd0ec30a68c45c786c252bd384fea800debd4e0b25ee752670ad8bcddee2d7b2d', 'Diego Herrera', 'dherrera@digyfenix.com', 'Contact Center', 1, 1],
-    ['df_bodega', '0ba7383ea34b483e49c019270543f32d3dbca09795c24050e8a746b70f0e5644', 'Marco Tulio Reyes', 'mreyes@digyfenix.com', 'Bodega', 1, 1],
-    ['df_logistica', 'dbfadc6cec5de2fa4c566dd1f909d1577be428a3f0f8f85b2d498fd797a0027e', 'Sofía Castellanos', 'scastellanos@digyfenix.com', 'Logística', 1, 1],
-    ['df_comercial', '898ac5b60209a642ad45c3b553c5401800acf775e4a992d289f26f1b416675dd', 'Andrés Solórzano', 'asolorzano@digyfenix.com', 'Comercial', 1, 1],
-    ['carlos.lopez', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Carlos Daniel López (Grupo #3)', 'carlos.lopez@digyfenix.com', 'Administrador', 1, 0],
-    ['victor.castillo', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Victor Javier Castillo (Grupo #3)', 'victor.castillo@digyfenix.com', 'Comercial', 1, 0],
-    ['oscar.ortiz', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Oscar Geovany Ortíz (Grupo #3)', 'oscar.ortiz@digyfenix.com', 'Logística', 1, 0],
-    ['emmanuel.ajsivinac', '01629aa8178594f50fe0f996276825eb3be41ee5d6d50d0ddc4b8fafce6bc841', 'Emmanuel Alexander Ajsivinac (Grupo #3)', 'emmanuel.ajsivinac@digyfenix.com', 'Bodega', 1, 0],
-    ['admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'Administrador General', 'admin@digyfenix.com', 'Administrador', 1, 1],
+    ['df_admin', hash('sha256', (string)getenv('PORTAL_STAFF_PASS')), 'Valeria Morales', 'vmorales@digyfenix.com', 'Administrador', 1, 1],
+    ['df_contact', hash('sha256', (string)getenv('PORTAL_STAFF_PASS')), 'Diego Herrera', 'dherrera@digyfenix.com', 'Contact Center', 1, 1],
+    ['df_bodega', hash('sha256', (string)getenv('PORTAL_STAFF_PASS')), 'Marco Tulio Reyes', 'mreyes@digyfenix.com', 'Bodega', 1, 1],
+    ['df_logistica', hash('sha256', (string)getenv('PORTAL_STAFF_PASS')), 'Sofía Castellanos', 'scastellanos@digyfenix.com', 'Logística', 1, 1],
+    ['df_comercial', hash('sha256', (string)getenv('PORTAL_STAFF_PASS')), 'Andrés Solórzano', 'asolorzano@digyfenix.com', 'Comercial', 1, 1],
+    ['carlos.lopez', hash('sha256', (string)getenv('PORTAL_GRUPO3_PASS')), 'Carlos Daniel López (Grupo #3)', 'carlos.lopez@digyfenix.com', 'Administrador', 1, 0],
+    ['victor.castillo', hash('sha256', (string)getenv('PORTAL_GRUPO3_PASS')), 'Victor Javier Castillo (Grupo #3)', 'victor.castillo@digyfenix.com', 'Comercial', 1, 0],
+    ['oscar.ortiz', hash('sha256', (string)getenv('PORTAL_GRUPO3_PASS')), 'Oscar Geovany Ortíz (Grupo #3)', 'oscar.ortiz@digyfenix.com', 'Logística', 1, 0],
+    ['emmanuel.ajsivinac', hash('sha256', (string)getenv('PORTAL_GRUPO3_PASS')), 'Emmanuel Alexander Ajsivinac (Grupo #3)', 'emmanuel.ajsivinac@digyfenix.com', 'Bodega', 1, 0],
+    ['admin', hash('sha256', (string)getenv('PORTAL_ADMIN_PASS')), 'Administrador General', 'admin@digyfenix.com', 'Administrador', 1, 1],
 ];
 $stmtUsr = $pdo->prepare("
     INSERT INTO `usuarios` (`username`, `hash_clave`, `nombre`, `email`, `rol_id`, `activo`, `base`)
@@ -501,12 +501,13 @@ foreach ($usuarios as $u) {
 echo "✓ Hashes SHA-256 de usuarios actualizados en MySQL.\n";
 
 // 5. Cliente demo tienda
-$pdo->exec("
+$stmtDemoCli = $pdo->prepare("
     INSERT INTO `cuentas_tienda` (`email`, `cliente_id`, `nombre`, `hash_clave`, `creado_en`)
-    VALUES ('cliente@demo.com', 'CLI-0001', 'Ana Lucía Morales Pérez', 'c383f8002fb5d3448518471a4527097d458b7e4661e89259bcdc44ed07d1094b', '2026-02-14 15:20:00')
+    VALUES ('cliente@demo.com', 'CLI-0001', 'Ana Lucía Morales Pérez', ?, '2026-02-14 15:20:00')
     ON DUPLICATE KEY UPDATE `hash_clave` = VALUES(`hash_clave`)
 ");
-echo "✓ Cuenta demo de cliente (cliente@demo.com / Cliente@2026) configurada.\n";
+$stmtDemoCli->execute([hash('sha256', (string)getenv('TIENDA_DEMO_PASS'))]);
+echo "✓ Cuenta demo de cliente (cliente@demo.com) configurada (clave: TIENDA_DEMO_PASS del .env).\n";
 
 // 6. Regenerar pedidos reales con productos de cómputo
 $pdo->exec("DELETE FROM `pedidos`");

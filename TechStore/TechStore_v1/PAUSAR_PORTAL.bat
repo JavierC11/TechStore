@@ -5,7 +5,9 @@ echo ===========================================================================
 echo   SIMULACIÓN DE CAÍDA / DETENCIÓN DE TECH STORE (E-COMMERCE)
 echo ============================================================================
 cd /d "%~dp0"
-docker compose -f portal\docker-compose.yml stop
+set "ENV_ARG="
+if exist ".env" set "ENV_ARG=--env-file .env"
+docker compose %ENV_ARG% -f portal\docker-compose.yml stop
 echo.
 echo El Portal E-commerce (techstore-web, techstore-db, techstore-phpmyadmin) está DETENIDO.
 echo Prometheus y Grafana SIGUEN ACTIVOS para mostrar las alertas:

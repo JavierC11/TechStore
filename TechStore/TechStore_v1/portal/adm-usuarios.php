@@ -123,7 +123,7 @@ require_once __DIR__ . '/includes/header.php';
             `<div class="field c6"><label>Rol *</label><select class="inp" id="m-role">${roles.map((r) => `<option ${u && u.role === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></div>` +
             `<div class="field c12"><label>Nombre completo *</label><input class="inp" id="m-name" value="${esc(u ? u.name : "")}"></div>` +
             `<div class="field c12"><label>Correo electrónico *</label><input class="inp" id="m-mail" type="email" value="${esc(u ? u.email : "")}"></div>` +
-            (u ? "" : `<div class="field c12"><label>Contraseña inicial * <span class="sub">(8+ caracteres)</span></label><input class="inp" id="m-pass" type="password" value="Fenix@2026"></div>`) +
+            (u ? "" : `<div class="field c12"><label>Contraseña inicial * <span class="sub">(8+ caracteres)</span></label><input class="inp" id="m-pass" type="password" placeholder="Mínimo 8 caracteres" autocomplete="new-password"></div>`) +
           `</div><div class="err-msg" id="m-err" style="margin-top:10px"></div></div>` +
           `<div class="modal-f"><button class="btn" type="button" data-x>Cancelar</button><button class="btn primary" type="button" id="m-ok">Guardar</button></div>` +
         `</div>`;

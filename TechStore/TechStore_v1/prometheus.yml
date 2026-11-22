@@ -20,6 +20,11 @@ global:
 rule_files:
   - "/etc/prometheus/rules/ecommerce_rules.yml"
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
 scrape_configs:
   # 1. Auto-monitoreo del servidor Prometheus
   - job_name: prometheus
@@ -66,6 +71,49 @@ scrape_configs:
         labels:
           componente: 'grafana-server'
           capa: 'visualizacion'
+
+  # 6. Monitoreo sintético HTTP mediante Blackbox Exporter
+  - job_name: blackbox-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - 'http://portal-web/tienda'
+          - 'http://portal-web/login'
+          - 'http://portal-web/checkout'
+          - 'http://portal-web/api.php?action=status'
+        labels:
+          capa: 'sintetico'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # 7. Métricas de respaldos y tareas batch vía Pushgateway
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets: ['pushgateway:9091']
+        labels:
+          capa: 'cron'
+
+  # 8. Métricas internas del motor MariaDB/MySQL vía mysqld-exporter
+  - job_name: mysqld
+    static_configs:
+      - targets: ['mysqld-exporter:9104']
+        labels:
+          capa: 'base-datos'
+
+  # 9. Métricas del servicio Alertmanager
+  - job_name: alertmanager
+    static_configs:
+      - targets: ['alertmanager:9093']
+        labels:
+          capa: 'alertas'
 
   # 6. Pruebas de carga sintéticas con Avalanche (Opcional - ejecutar con docker-compose.benchmark.yml)
   # - job_name: avalanche

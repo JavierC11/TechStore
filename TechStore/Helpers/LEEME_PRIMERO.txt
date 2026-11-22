@@ -35,18 +35,18 @@ A) TIENDA VIRTUAL (TECH STORE GUATEMALA):
    - URL Tienda: http://localhost:8085/tienda
    - Login de Usuarios: http://localhost:8085/login
    - Panel de Administración: http://localhost:8085/admin.php
-   - Usuario Administrador: admin | Contraseña: Admin@2026
+   - Usuario Administrador: admin | Contraseña: (ver PORTAL_ADMIN_PASS en TechStore_v1/.env)
    - Integrantes del Equipo (Portal & Grafana):
-     * carlos.lopez       | Dev1@Grupo3
-     * victor.castillo    | Dba2@Grupo3
-     * oscar.ortiz        | Dev3@Grupo3
-     * emmanuel.ajsivinac | Qa4@Grupo3
+     * carlos.lopez       | (ver PORTAL_GRUPO3_PASS / GRAFANA_GRUPO3_PASS en TechStore_v1/.env)
+     * victor.castillo    | (ver PORTAL_GRUPO3_PASS / GRAFANA_GRUPO3_PASS en TechStore_v1/.env)
+     * oscar.ortiz        | (ver PORTAL_GRUPO3_PASS / GRAFANA_GRUPO3_PASS en TechStore_v1/.env)
+     * emmanuel.ajsivinac | (ver PORTAL_GRUPO3_PASS / GRAFANA_GRUPO3_PASS en TechStore_v1/.env)
    - Métricas en vivo del portal: http://localhost:8085/api.php?action=prometheus
 
 B) GRAFANA (DASHBOARDS Y KPIS):
    - URL: http://localhost:3000
    - Usuario Administrador: admin
-   - Contraseña: admin123 (o cualquiera de los usuarios del Grupo #3 arriba indicados)
+   - Contraseña: (ver GF_SECURITY_ADMIN_PASSWORD en TechStore_v1/.env) (o cualquiera de los usuarios del Grupo #3 arriba indicados con GRAFANA_GRUPO3_PASS)
    - Tableros listos:
      1) "💻 Tech Store — Observabilidad E-commerce de Cómputo (MySQL + Prometheus)"
      2) "Observabilidad de la Gestión de Pedidos E-commerce — Grupo #3 (K01–K10)"
@@ -64,7 +64,7 @@ E) PHPMYADMIN (BASE DE DATOS MYSQL):
    - URL: http://localhost:8086
    - Servidor: portal-db
    - Usuario: pulso_user
-   - Contraseña: Pulso@2026
+   - Contraseña: (ver DB_PASS en TechStore_v1/.env)
    - BD: digyfenix_pulso
 
 --------------------------------------------------------------------------------

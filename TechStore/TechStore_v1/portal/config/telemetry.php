@@ -258,3 +258,39 @@ function computeRealKpisFromPdo(PDO $pdo): array {
         'updated_at'       => date('c'),
     ];
 }
+
+function ensureMonitoreoTables(PDO $pdo): void {
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `errores_frontend` (
+            `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+            `ts` DATETIME NOT NULL,
+            `pagina` VARCHAR(80) NOT NULL,
+            `tipo` VARCHAR(32) NOT NULL,
+            `mensaje` VARCHAR(255) NULL,
+            `ip_hash` CHAR(16) NULL,
+            INDEX `idx_ts` (`ts`),
+            INDEX `idx_ip_ts` (`ip_hash`, `ts`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+        CREATE TABLE IF NOT EXISTS `alertas_recibidas` (
+            `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+            `ts` DATETIME NOT NULL,
+            `alertname` VARCHAR(120) NOT NULL,
+            `estado` VARCHAR(16) NOT NULL,
+            `severidad` VARCHAR(20) NULL,
+            `tipo_monitoreo` VARCHAR(30) NULL,
+            `resumen` VARCHAR(255) NULL,
+            `inicio` DATETIME NULL,
+            INDEX `idx_ts` (`ts`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+    $done = true;
+}
+
+function promLabel(string $v): string {
+    return str_replace(["\\", "\"", "\n"], ["\\\\", "\\\"", "\\n"], $v);
+}
+

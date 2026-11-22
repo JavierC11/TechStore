@@ -45,7 +45,7 @@
    - Respaldo real en MySQL para ajustes de inventario en `bd-inventario.php`.
 
 3. **Unificación de credenciales Grupo #3 y corrección de hash (`db.php`, `session.js`, `grafana/init/setup_users.py`)**:
-   - Unificadas las contraseñas en Portal Web (`:8085`) y Grafana (`:3000`): `Dev1@Grupo3`, `Dba2@Grupo3`, `Dev3@Grupo3`, `Qa4@Grupo3` (+ `admin` / `Admin@2026` en Portal y `admin` / `admin123` en Grafana).
+   - Unificadas las contraseñas en Portal Web (`:8085`) y Grafana (`:3000`): gestionadas vía variables de entorno (ver `PORTAL_GRUPO3_PASS` / `GRAFANA_GRUPO3_PASS` en `TechStore_v1/.env`, más `PORTAL_ADMIN_PASS` en Portal y `GF_SECURITY_ADMIN_PASSWORD` en Grafana).
    - Corregido el hash SHA-256 truncado a 63 caracteres de `victor.castillo` (faltaba el último `1`) en `db.php` y `session.js`, más migración automática para volúmenes existentes.
    - `setup_users.py` sincroniza también contraseñas y roles de usuarios preexistentes en Grafana y establece `ecommerce-grupo3-k01-k07` como dashboard inicial.
 

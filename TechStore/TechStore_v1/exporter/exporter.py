@@ -29,7 +29,6 @@ TEAM_MEMBERS = [
         "nombre": "Carlos Daniel López Hernández",
         "carne": "096-19-5203",
         "usuario": "carlos.lopez",
-        "clave": "Dev1@Grupo3",
         "email": "clopez@telematica.edu.gt",
         "rol": "Desarrollador / DevOps",
         "rol_portal": "Administrador",
@@ -41,7 +40,6 @@ TEAM_MEMBERS = [
         "nombre": "Victor Javier Castillo",
         "carne": "092-19-7011",
         "usuario": "victor.castillo",
-        "clave": "Dba2@Grupo3",
         "email": "vcastillo@telematica.edu.gt",
         "rol": "DBA (Administrador de Base de Datos)",
         "rol_portal": "Comercial",
@@ -53,7 +51,6 @@ TEAM_MEMBERS = [
         "nombre": "Oscar Geovany Ortíz Barillas",
         "carne": "092-17-6969",
         "usuario": "oscar.ortiz",
-        "clave": "Dev3@Grupo3",
         "email": "oortiz@telematica.edu.gt",
         "rol": "Desarrollador",
         "rol_portal": "Logística",
@@ -65,7 +62,6 @@ TEAM_MEMBERS = [
         "nombre": "Emmanuel Alexander Ajsivinac Yoc",
         "carne": "092-20-7654",
         "usuario": "emmanuel.ajsivinac",
-        "clave": "Qa4@Grupo3",
         "email": "eajsivinac@telematica.edu.gt",
         "rol": "Implementador y Líder de Requerimiento de Software",
         "rol_portal": "Bodega",
@@ -671,8 +667,7 @@ def render_control_panel_html():
             <div style="color:#2563eb;font-weight:700;font-size:13px;margin:3px 0;">Carné: {member["carne"]} · {member["rol"]}</div>
             <div style="font-size:12px;color:#475569;margin-bottom:8px;">{member["descripcion"]}</div>
             <div style="background:#f1f5f9;padding:7px 10px;border-radius:6px;font-size:12px;">
-                <strong>Usuario Portal &amp; Grafana:</strong> <code>{member["usuario"]}</code> |
-                <strong>Clave:</strong> <code>{member["clave"]}</code><br>
+                <strong>Usuario Portal &amp; Grafana:</strong> <code>{member["usuario"]}</code><br>
                 <span style="color:#475569;">Portal: <strong>{member["rol_portal"]}</strong> · Grafana: <strong>{member["rol_grafana"]}</strong></span>
             </div>
         </div>

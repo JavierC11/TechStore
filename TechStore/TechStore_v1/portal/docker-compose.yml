@@ -13,10 +13,10 @@ services:
     restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASS:-PulsoRoot@2026}
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASS:?Falta DB_ROOT_PASS en .env}
       - MYSQL_DATABASE=${DB_NAME:-digyfenix_pulso}
       - MYSQL_USER=${DB_USER:-pulso_user}
-      - MYSQL_PASSWORD=${DB_PASS:-Pulso@2026}
+      - MYSQL_PASSWORD=${DB_PASS:?Falta DB_PASS en .env}
       - TZ=America/Guatemala
     ports:
       - "${DB_HOST_PORT:-3307}:3306"
@@ -45,7 +45,13 @@ services:
       - DB_PORT=3306
       - DB_NAME=${DB_NAME:-digyfenix_pulso}
       - DB_USER=${DB_USER:-pulso_user}
-      - DB_PASS=${DB_PASS:-Pulso@2026}
+      - DB_PASS=${DB_PASS:?Falta DB_PASS en .env}
+      - PORTAL_ADMIN_PASS=${PORTAL_ADMIN_PASS:?Falta PORTAL_ADMIN_PASS en .env}
+      - PORTAL_STAFF_PASS=${PORTAL_STAFF_PASS:?Falta PORTAL_STAFF_PASS en .env}
+      - PORTAL_GRUPO3_PASS=${PORTAL_GRUPO3_PASS:?Falta PORTAL_GRUPO3_PASS en .env}
+      - TIENDA_DEMO_PASS=${TIENDA_DEMO_PASS:?Falta TIENDA_DEMO_PASS en .env}
+      - DEMO_MODE=${DEMO_MODE:-0}
+      - ALERT_WEBHOOK_TOKEN=${ALERT_WEBHOOK_TOKEN:-}
       - TZ=America/Guatemala
     ports:
       - "${PORTAL_PORT:-8085}:80"
@@ -73,7 +79,7 @@ services:
       - PMA_HOST=portal-db
       - PMA_PORT=3306
       - PMA_USER=${DB_USER:-pulso_user}
-      - PMA_PASSWORD=${DB_PASS:-Pulso@2026}
+      - PMA_PASSWORD=${DB_PASS:?Falta DB_PASS en .env}
       - UPLOAD_LIMIT=32M
     ports:
       - "${PHPMYADMIN_PORT:-8086}:80"
