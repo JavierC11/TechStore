@@ -4,11 +4,17 @@ title Grupo #3 Telemática - Iniciar SOLO el Portal E-commerce
 echo ============================================================================
 echo   REANUDACIÓN DE TECH STORE (E-COMMERCE)
 echo ============================================================================
+echo Iniciando el proyecto [digyfenix-pulso] (Tech Store) en Docker Desktop...
 cd /d "%~dp0"
-docker network inspect techstore_observability_net >nul 2>&1 || docker network create techstore_observability_net >nul
-docker compose --env-file .env -f portal\docker-compose.yml up -d --force-recreate
+docker compose -f portal\docker-compose.yml start
 echo.
-echo Portal E-commerce activo:
-echo   Tienda:  http://localhost:8085/tienda
-echo   Grafana: http://localhost:3000/d/portal-computo-mysql-g3
+echo ============================================================================
+echo Portal E-commerce activo.
+echo Prometheus volverá a raspar métricas en unos segundos y Grafana volverá a VERDE (UP).
+echo ============================================================================
+echo Abriendo tienda y Grafana...
+timeout /t 2 >nul
+start http://localhost:8085/tienda
+start http://localhost:3000/d/portal-computo-mysql-g3
 pause
+

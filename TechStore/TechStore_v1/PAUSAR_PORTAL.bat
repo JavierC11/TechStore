@@ -4,15 +4,19 @@ title Grupo #3 Telemática - Pausar SOLO el Portal E-commerce
 echo ============================================================================
 echo   SIMULACIÓN DE CAÍDA / DETENCIÓN DE TECH STORE (E-COMMERCE)
 echo ============================================================================
+echo Deteniendo únicamente el proyecto [digyfenix-pulso] (Tech Store) en Docker...
 cd /d "%~dp0"
-set "ENV_ARG="
-if exist ".env" set "ENV_ARG=--env-file .env"
-docker compose %ENV_ARG% -f portal\docker-compose.yml stop
+docker compose -f portal\docker-compose.yml stop
 echo.
-echo El Portal E-commerce (techstore-web, techstore-db, techstore-phpmyadmin) está DETENIDO.
-echo Prometheus y Grafana SIGUEN ACTIVOS para mostrar las alertas:
-echo   http://localhost:9090/alerts
-echo   http://localhost:3000/d/portal-computo-mysql-g3
+echo ============================================================================
+echo El Portal E-commerce (portal-web, portal-db, portal-phpmyadmin) está DETENIDO.
+echo Prometheus y Grafana SIGUEN ACTIVOS en segundo plano.
 echo.
-echo Para reactivarlo, ejecuta INICIAR_PORTAL.bat
+echo Observa en Grafana (http://localhost:3000/d/portal-computo-mysql-g3):
+echo   • La métrica pulso_mysql_up cambiará a 0
+echo   • Se activará la alerta: PORTAL DESCONECTADO / DOCKER PAUSADO
+echo.
+echo Para reactivarlo, usa INICIAR_PORTAL.bat o dale Play en Docker Desktop.
+echo ============================================================================
 pause
+

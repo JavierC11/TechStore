@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 APROVISIONAMIENTO AUTOMÁTICO DE USUARIOS, ROLES, EQUIPO Y PREFERENCIAS EN GRAFANA
-Proyecto Grupal: Observabilidad de la Gestión de Pedidos E-commerce — Tech Store
+Proyecto Grupal: Observabilidad de la Gestión de Pedidos E-commerce
 Curso: Introducción a la Telemática — Grupo #3
 """
 
@@ -15,16 +15,15 @@ import urllib.request
 
 GRAFANA_URL = os.environ.get("GRAFANA_URL", "http://grafana:3000")
 ADMIN_USER = os.environ.get("GF_SECURITY_ADMIN_USER", "admin")
-ADMIN_PASS = os.environ.get("GF_SECURITY_ADMIN_PASSWORD", "")
-GRAFANA_GRUPO3_PASS = os.environ.get("GRAFANA_GRUPO3_PASS", "")
+ADMIN_PASS = os.environ.get("GF_SECURITY_ADMIN_PASSWORD", "admin123")
 
-# Usuarios oficiales del Grupo #3 con credenciales unificadas (idénticas al Portal Web)
+# Usuarios oficiales del Proyecto (Integrantes del Grupo #3 + Cuentas del Portal)
 PROJECT_USERS = [
     {
         "name": "Carlos Daniel López Hernández (096-19-5203) - Desarrollador / DevOps",
         "email": "clopez@telematica.edu.gt",
         "login": "carlos.lopez",
-        "password": GRAFANA_GRUPO3_PASS,
+        "password": "Telematica2026*",
         "orgRole": "Admin",
         "isGrafanaAdmin": True
     },
@@ -32,7 +31,7 @@ PROJECT_USERS = [
         "name": "Victor Javier Castillo (092-19-7011) - DBA",
         "email": "vcastillo@telematica.edu.gt",
         "login": "victor.castillo",
-        "password": GRAFANA_GRUPO3_PASS,
+        "password": "Telematica2026*",
         "orgRole": "Admin",
         "isGrafanaAdmin": True
     },
@@ -40,7 +39,7 @@ PROJECT_USERS = [
         "name": "Oscar Geovany Ortíz Barillas (092-17-6969) - Desarrollador",
         "email": "oortiz@telematica.edu.gt",
         "login": "oscar.ortiz",
-        "password": GRAFANA_GRUPO3_PASS,
+        "password": "Telematica2026*",
         "orgRole": "Editor",
         "isGrafanaAdmin": False
     },
@@ -48,8 +47,24 @@ PROJECT_USERS = [
         "name": "Emmanuel Alexander Ajsivinac Yoc (092-20-7654) - Implementador & QA Lead",
         "email": "eajsivinac@telematica.edu.gt",
         "login": "emmanuel.ajsivinac",
-        "password": GRAFANA_GRUPO3_PASS,
+        "password": "Telematica2026*",
         "orgRole": "Editor",
+        "isGrafanaAdmin": False
+    },
+    {
+        "name": "Carlos López (Ing. Software Factory)",
+        "email": "carlos@software.com",
+        "login": "carlos@software.com",
+        "password": "admin123",
+        "orgRole": "Admin",
+        "isGrafanaAdmin": False
+    },
+    {
+        "name": "Administrador de Observabilidad",
+        "email": "admin@banco.com",
+        "login": "admin@banco.com",
+        "password": "Admin2026*",
+        "orgRole": "Viewer",
         "isGrafanaAdmin": False
     }
 ]
@@ -92,24 +107,20 @@ def wait_for_grafana():
 
 
 def main():
-    if not ADMIN_PASS or not GRAFANA_GRUPO3_PASS:
-        print("[Grafana Init] AVISO: GF_SECURITY_ADMIN_PASSWORD o GRAFANA_GRUPO3_PASS no configuradas. Se omite la creacion de usuarios.")
-        return
-
     if not wait_for_grafana():
         print("[Grafana Init] No fue posible conectar con Grafana.")
         return
 
     # 1. Renombrar Organización Principal
     api_request("PUT", "/api/org", {
-        "name": "Grupo #3 - Telemática | Observabilidad Tech Store"
+        "name": "Grupo #3 - Telemática | Observabilidad E-commerce"
     })
-    print("[Grafana Init] Organización configurada: 'Grupo #3 - Telemática | Observabilidad Tech Store'")
+    print("[Grafana Init] Organización configurada: 'Grupo #3 - Telemática | Observabilidad E-commerce'")
 
     # 2. Actualizar nombre visible del usuario admin principal
     api_request("PUT", "/api/users/1", {
-        "name": "Administrador General — Tech Store (Grupo #3)",
-        "email": "admin@techstore.com.gt",
+        "name": "Carlos Daniel López Hernández (Admin Principal - 096-19-5203)",
+        "email": "admin@telematica.edu.gt",
         "login": ADMIN_USER
     })
 
@@ -126,7 +137,7 @@ def main():
         if status in (200, 201):
             team_id = created_team.get("teamId")
 
-    # 4. Crear o sincronizar cada integrante oficial del proyecto con su rol y clave unificada
+    # 4. Crear cada integrante del proyecto y asignarle su rol e inclusión al equipo
     for u in PROJECT_USERS:
         status, res = api_request("POST", "/api/admin/users", {
             "name": u["name"],
@@ -137,35 +148,31 @@ def main():
         })
         user_id = res.get("id")
         if status == 412 or not user_id:
+            # Ya existe, buscar su ID
             st_lookup, lookup = api_request("GET", f"/api/users/lookup?loginOrEmail={u['login']}")
             if st_lookup == 200:
                 user_id = lookup.get("id")
 
         if user_id:
-            # Sincronizar nombre, correo, contraseña y permisos aunque el volumen Grafana ya existiera
-            api_request("PUT", f"/api/users/{user_id}", {
-                "name": u["name"],
-                "email": u["email"],
-                "login": u["login"]
-            })
-            api_request("PUT", f"/api/admin/users/{user_id}/password", {
-                "password": u["password"]
-            })
+            # Asignar rol en la organización (Admin / Editor / Viewer)
             api_request("PATCH", f"/api/orgs/1/users/{user_id}", {
                 "role": u["orgRole"]
             })
-            api_request("PUT", f"/api/admin/users/{user_id}/permissions", {
-                "isGrafanaAdmin": bool(u.get("isGrafanaAdmin"))
-            })
+            # Permisos de Grafana Server Admin si corresponde
+            if u.get("isGrafanaAdmin"):
+                api_request("PUT", f"/api/admin/users/{user_id}/permissions", {
+                    "isGrafanaAdmin": True
+                })
+            # Agregar al equipo Grupo #3
             if team_id:
                 api_request("POST", f"/api/teams/{team_id}/members", {
                     "userId": user_id
                 })
-            print(f"[Grafana Init] Usuario sincronizado: {u['login']} ({u['name']}) -> Rol: {u['orgRole']}")
+            print(f"[Grafana Init] Usuario aprovisionado: {u['login']} ({u['name']}) -> Rol: {u['orgRole']}")
 
-    # 5. Configurar el Dashboard principal del proyecto (K01-K10) como Home Dashboard
-    for _ in range(12):
-        st_dash, _ = api_request("GET", "/api/dashboards/uid/ecommerce-grupo3-k01-k07")
+    # 5. Configurar el Dashboard principal del proyecto (K01-K07) como Home Dashboard de la organización
+    for _ in range(10):
+        st_dash, dash_info = api_request("GET", "/api/dashboards/uid/ecommerce-grupo3-k01-k07")
         if st_dash == 200:
             api_request("PUT", "/api/org/preferences", {
                 "homeDashboardUID": "ecommerce-grupo3-k01-k07",
@@ -181,3 +188,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

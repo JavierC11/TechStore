@@ -64,7 +64,7 @@ require_once __DIR__ . '/includes/header.php';
       { v: ped.filter((p) => fechaInput(new Date(p.fecha)) === hoy).length, l: "Pedidos de hoy", c: "#22b8cf" },
       { v: ped.filter((p) => p.estado === "Pendiente de despacho").length, l: "Pendientes de despacho", c: "#f4b63d" },
       { v: ped.filter((p) => p.estado === "Por aprobar").length, l: "Pedidos web por aprobar", c: "#e0709f" },
-      { v: ped.filter((p) => p.prioridad === "Urgente" && ["Por aprobar", "Pendiente de despacho", "En preparación"].includes(p.estado)).length, l: "Urgentes por atender", c: "#ef5b66" },
+      { v: ped.filter((p) => p.prioridad === "Urgente" && ESTADOS_EDITABLES.includes(p.estado)).length, l: "Urgentes por atender", c: "#ef5b66" },
     ];
     document.getElementById("stats").innerHTML = kpis.map((k) =>
       `<div class="stat" style="--c:${k.c}"><div class="v">${k.v}</div><div class="l">${k.l}</div><div class="bar"></div></div>`).join("");
@@ -72,17 +72,17 @@ require_once __DIR__ . '/includes/header.php';
     // Submódulos permitidos
     const flecha = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
     const grid = document.getElementById("grid");
-    const subs = submodulosVisibles("contact_center");
+    const subs = Object.values(SUBMODULOS).filter((m) => m.modulo === "contact_center" && can(m.permiso));
     if (!subs.length) {
       grid.innerHTML = '<div class="empty">Tu rol todavía no tiene submódulos habilitados en Contact Center.</div>';
       return;
     }
     subs.forEach((m, i) => {
       const a = document.createElement("a");
-      a.className = "mod"; a.href = m.href;
-      a.style.setProperty("--accent", m.color || "#2563eb"); a.style.setProperty("--i", i);
+      a.className = "mod"; a.href = m.archivo;
+      a.style.setProperty("--accent", m.color); a.style.setProperty("--i", i);
       a.innerHTML = `<div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${m.icono}</svg></div><h2></h2><p></p><span class="go">Abrir ${flecha}</span>`;
-      a.querySelector("h2").textContent = m.nombre;
+      a.querySelector("h2").textContent = m.label;
       a.querySelector("p").textContent = m.desc;
       a.addEventListener("pointermove", (e) => {
         const r = a.getBoundingClientRect();

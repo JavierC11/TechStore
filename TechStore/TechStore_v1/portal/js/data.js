@@ -10,7 +10,6 @@ const IVA = (Number(_CFG.iva_porcentaje) > 0 ? Number(_CFG.iva_porcentaje) : 12)
 const MONEDA = "Q";
 
 const CANALES = ["Teléfono", "WhatsApp", "Tienda web", "Correo", "Mostrador"];
-const CANALES_TODOS = CANALES;
 const PAGOS = ["Contra entrega", "Transferencia bancaria", "Tarjeta (enlace de pago)", "Crédito empresarial"];
 const PRIORIDADES = ["Normal", "Alta", "Urgente"];
 const FRANJAS = ["Mañana (8:00 – 12:00)", "Tarde (13:00 – 17:00)", "Día completo (8:00 – 17:00)"];
@@ -41,51 +40,46 @@ const UBICACIONES = {
 };
 
 const CATEGORIAS_DEFAULT = {
-  "Laptops y Portátiles":    { color: "#3b82f6", icono: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>' },
-  "Monitores y Pantallas":   { color: "#06b6d4", icono: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>' },
-  "Componentes y Hardware":  { color: "#8b5cf6", icono: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>' },
-  "Periféricos y Accesorios":{ color: "#f97316", icono: '<rect x="2" y="4" width="20" height="12" rx="2"/><path d="M12 16v4"/>' },
-  "Redes y Servidores":      { color: "#10b981", icono: '<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/>' },
+  "Hogar y cocina":   { color: "#f97316", icono: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11h14V9"/><path d="M9 20v-6h6v6"/>' },
+  "Electrónica":      { color: "#22b8cf", icono: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>' },
+  "Oficina":          { color: "#8b7cf6", icono: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>' },
+  "Herramientas":     { color: "#f4b63d", icono: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6a2 2 0 0 0 2.8 2.8l6-6a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.8-2.8 2.6-2.6z"/>' },
+  "Cuidado personal": { color: "#2fc986", icono: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>' },
 };
 
 const CATEGORIAS = (_SNAP.connected && _SNAP.categorias && Object.keys(_SNAP.categorias).length)
   ? { ...CATEGORIAS_DEFAULT, ..._SNAP.categorias }
   : CATEGORIAS_DEFAULT;
 
-/* Precios base sin IVA (en Quetzales) — Catálogo oficial de Cómputo Tech Store */
+/* Precios base sin IVA (en Quetzales) */
 const PRODUCTOS_DEFAULT = [
-  { sku: "DF-LAP-01", nombre: "Apple MacBook Pro 16\" M3 Pro (36GB RAM, 512GB SSD, Space Black)", categoria: "Laptops y Portátiles", precio: 23499.00, stock: 14, kg: 2.15, m3: 0.008 },
-  { sku: "DF-LAP-02", nombre: "ASUS ROG Zephyrus G16 OLED (Ultra 9 185H, RTX 4080, 32GB DDR5, 1TB)", categoria: "Laptops y Portátiles", precio: 19850.00, stock: 8, kg: 1.95, m3: 0.007 },
-  { sku: "DF-LAP-03", nombre: "Lenovo ThinkPad X1 Carbon Gen 12 (Ultra 7 155H, 32GB RAM, 1TB SSD)", categoria: "Laptops y Portátiles", precio: 16200.00, stock: 18, kg: 1.09, m3: 0.005 },
-  { sku: "DF-LAP-04", nombre: "Dell XPS 14 9440 (Intel Core Ultra 7, RTX 4050, 16GB RAM, 1TB SSD)", categoria: "Laptops y Portátiles", precio: 14750.00, stock: 3, kg: 1.68, m3: 0.006 },
-  { sku: "DF-LAP-05", nombre: "HP Victus Gaming 15.6\" (Ryzen 5 8645HS, RTX 4050, 16GB, 512GB)", categoria: "Laptops y Portátiles", precio: 6890.00, stock: 26, kg: 2.29, m3: 0.009 },
-  { sku: "DF-LAP-06", nombre: "Acer Swift Go 14 OLED (Core Ultra 5 125H, 16GB RAM, 512GB SSD)", categoria: "Laptops y Portátiles", precio: 5450.00, stock: 0, kg: 1.32, m3: 0.005 },
+  { sku: "DF-101", nombre: "Cafetera programable 12 tazas",           categoria: "Hogar y cocina",   precio: 345.00, stock: 38, kg: 2.4, m3: 0.018 },
+  { sku: "DF-102", nombre: "Licuadora vaso de vidrio 1.5 L",          categoria: "Hogar y cocina",   precio: 420.00, stock: 29, kg: 3.6, m3: 0.022 },
+  { sku: "DF-103", nombre: "Freidora de aire digital 4.5 L",          categoria: "Hogar y cocina",   precio: 695.00, stock: 19, kg: 4.8, m3: 0.038 },
+  { sku: "DF-104", nombre: "Batería de cocina antiadherente 10 pzas", categoria: "Hogar y cocina",   precio: 880.00, stock: 14, kg: 7.5, m3: 0.065 },
+  { sku: "DF-105", nombre: "Hervidor eléctrico acero 1.7 L",          categoria: "Hogar y cocina",   precio: 215.00, stock: 44, kg: 1.2, m3: 0.012 },
+  { sku: "DF-106", nombre: "Horno tostador compacto 18 L",            categoria: "Hogar y cocina",   precio: 540.00, stock: 7,  kg: 5.4, m3: 0.045 },
+  { sku: "DF-107", nombre: "Juego de cuchillos en bloque 6 pzas",     categoria: "Hogar y cocina",   precio: 290.00, stock: 31, kg: 2.1, m3: 0.014 },
 
-  { sku: "DF-MON-01", nombre: "Samsung Odyssey Neo G9 49\" Curvo Dual QHD (240Hz, Mini-LED, 1ms)", categoria: "Monitores y Pantallas", precio: 13999.00, stock: 4, kg: 14.50, m3: 0.145 },
-  { sku: "DF-MON-02", nombre: "LG UltraGear 34\" Curvo WQHD 34GP83A-B (Nano IPS, 160Hz, G-Sync)", categoria: "Monitores y Pantallas", precio: 6450.00, stock: 11, kg: 7.60, m3: 0.068 },
-  { sku: "DF-MON-03", nombre: "Dell UltraSharp 27\" 4K USB-C Hub U2723QE (IPS Black, 90W PD)", categoria: "Monitores y Pantallas", precio: 4890.00, stock: 16, kg: 6.64, m3: 0.042 },
-  { sku: "DF-MON-04", nombre: "ASUS TUF Gaming 27\" QHD VG27AQ3A (Fast IPS, 180Hz, 1ms, ELMB)", categoria: "Monitores y Pantallas", precio: 2450.00, stock: 22, kg: 4.80, m3: 0.035 },
-  { sku: "DF-MON-05", nombre: "ViewSonic ColorPro 32\" 4K VP3268a-4K (Pantone Validated, 100% sRGB)", categoria: "Monitores y Pantallas", precio: 5900.00, stock: 0, kg: 10.30, m3: 0.075 },
+  { sku: "DF-201", nombre: "Audífonos inalámbricos con cancelación",  categoria: "Electrónica",      precio: 520.00, stock: 25, kg: 0.4, m3: 0.004 },
+  { sku: "DF-202", nombre: "Bocina portátil impermeable BT",          categoria: "Electrónica",      precio: 385.00, stock: 33, kg: 0.9, m3: 0.006 },
+  { sku: "DF-203", nombre: "Monitor LED 24\" Full HD IPS",            categoria: "Electrónica",      precio: 1290.00, stock: 12, kg: 4.9, m3: 0.048 },
+  { sku: "DF-204", nombre: "Teclado y mouse inalámbricos",            categoria: "Electrónica",      precio: 265.00, stock: 40, kg: 0.9, m3: 0.008 },
+  { sku: "DF-205", nombre: "Cámara web Full HD con micrófono",        categoria: "Electrónica",      precio: 340.00, stock: 22, kg: 0.3, m3: 0.003 },
+  { sku: "DF-206", nombre: "Regleta supresora de picos 6 tomas",      categoria: "Electrónica",      precio: 145.00, stock: 62, kg: 0.6, m3: 0.005 },
+  { sku: "DF-207", nombre: "Disco sólido externo 1 TB USB-C",         categoria: "Electrónica",      precio: 760.00, stock: 9,  kg: 0.2, m3: 0.002 },
 
-  { sku: "DF-CMP-01", nombre: "ASUS TUF Gaming GeForce RTX 4080 Super 16GB GDDR6X", categoria: "Componentes y Hardware", precio: 9850.00, stock: 7, kg: 1.97, m3: 0.012 },
-  { sku: "DF-CMP-02", nombre: "MSI Gaming X Slim GeForce RTX 4070 Super 12GB GDDR6X", categoria: "Componentes y Hardware", precio: 5990.00, stock: 15, kg: 1.25, m3: 0.009 },
-  { sku: "DF-CMP-03", nombre: "AMD Ryzen 7 7800X3D (8 Núcleos / 16 Hilos, 5.0GHz, 104MB Cache)", categoria: "Componentes y Hardware", precio: 3850.00, stock: 24, kg: 0.35, m3: 0.002 },
-  { sku: "DF-CMP-04", nombre: "Intel Core i7-14700K (20 Núcleos / 28 Hilos, hasta 5.6GHz, LGA1700)", categoria: "Componentes y Hardware", precio: 3690.00, stock: 19, kg: 0.32, m3: 0.002 },
-  { sku: "DF-CMP-05", nombre: "Corsair Dominator Titanium RGB DDR5 32GB (2x16GB) 6000MHz CL30", categoria: "Componentes y Hardware", precio: 1450.00, stock: 35, kg: 0.28, m3: 0.001 },
-  { sku: "DF-CMP-06", nombre: "SSD NVMe M.2 Samsung 990 Pro 2TB PCIe 4.0 con Disipador", categoria: "Componentes y Hardware", precio: 1650.00, stock: 42, kg: 0.15, m3: 0.001 },
-  { sku: "DF-CMP-07", nombre: "Fuente Corsair RM850x Shift 850W 80+ Gold Modular ATX 3.0", categoria: "Componentes y Hardware", precio: 1350.00, stock: 2, kg: 2.80, m3: 0.010 },
-  { sku: "DF-CMP-08", nombre: "NVIDIA GeForce RTX 4090 Founders Edition 24GB GDDR6X", categoria: "Componentes y Hardware", precio: 18900.00, stock: 0, kg: 2.20, m3: 0.015 },
+  { sku: "DF-301", nombre: "Silla ergonómica respaldo de malla",      categoria: "Oficina",          precio: 1180.00, stock: 11, kg: 14.5, m3: 0.140 },
+  { sku: "DF-302", nombre: "Lámpara de escritorio LED regulable",     categoria: "Oficina",          precio: 195.00, stock: 36, kg: 1.1, m3: 0.010 },
+  { sku: "DF-303", nombre: "Destructora de papel 8 hojas",            categoria: "Oficina",          precio: 610.00, stock: 8,  kg: 4.6, m3: 0.036 },
+  { sku: "DF-304", nombre: "Pizarra acrílica magnética 90×60 cm",     categoria: "Oficina",          precio: 310.00, stock: 18, kg: 3.2, m3: 0.028 },
 
-  { sku: "DF-PRF-01", nombre: "Teclado Mecánico Custom Keychron Q1 Pro Wireless QMK/VIA", categoria: "Periféricos y Accesorios", precio: 1750.00, stock: 18, kg: 1.75, m3: 0.006 },
-  { sku: "DF-PRF-02", nombre: "Mouse Inalámbrico Logitech G Pro X Superlight 2 (60g, 32K HERO 2)", categoria: "Periféricos y Accesorios", precio: 1190.00, stock: 28, kg: 0.25, m3: 0.002 },
-  { sku: "DF-PRF-03", nombre: "Headset Gamer HyperX Cloud III Wireless (120h Batería, DTS:X)", categoria: "Periféricos y Accesorios", precio: 1250.00, stock: 21, kg: 0.72, m3: 0.005 },
-  { sku: "DF-PRF-04", nombre: "Micrófono Profesional Shure MV7+ Podcast XLR / USB-C con DSP", categoria: "Periféricos y Accesorios", precio: 2490.00, stock: 9, kg: 0.95, m3: 0.004 },
-  { sku: "DF-PRF-05", nombre: "Cámara Web Elgato Facecam Pro 4K60 UHD True Color", categoria: "Periféricos y Accesorios", precio: 2650.00, stock: 6, kg: 0.45, m3: 0.003 },
-  { sku: "DF-PRF-06", nombre: "Silla Ergonómica Herman Miller Aeron Remastered Talla B", categoria: "Periféricos y Accesorios", precio: 11500.00, stock: 0, kg: 19.50, m3: 0.280 },
+  { sku: "DF-401", nombre: "Taladro percutor inalámbrico 20 V",       categoria: "Herramientas",     precio: 845.00, stock: 15, kg: 3.4, m3: 0.024 },
+  { sku: "DF-402", nombre: "Caja de herramientas 108 piezas",         categoria: "Herramientas",     precio: 690.00, stock: 17, kg: 6.8, m3: 0.032 },
+  { sku: "DF-403", nombre: "Linterna recargable de alto alcance",     categoria: "Herramientas",     precio: 175.00, stock: 0,  kg: 0.4, m3: 0.004 },
 
-  { sku: "DF-NET-01", nombre: "Router Gaming ASUS ROG Rapture GT-AX11000 Pro WiFi 6 Tri-Banda", categoria: "Redes y Servidores", precio: 3450.00, stock: 13, kg: 2.10, m3: 0.014 },
-  { sku: "DF-NET-02", nombre: "Servidor NAS Synology DiskStation DS224+ 2-Bahías Gigabit", categoria: "Redes y Servidores", precio: 3290.00, stock: 8, kg: 2.20, m3: 0.012 },
-  { sku: "DF-NET-03", nombre: "Switch Gestionable Ubiquiti UniFi Pro Max 16 PoE (2.5GbE)", categoria: "Redes y Servidores", precio: 3850.00, stock: 2, kg: 3.10, m3: 0.016 },
+  { sku: "DF-501", nombre: "Secadora de cabello iónica 2000 W",       categoria: "Cuidado personal", precio: 330.00, stock: 27, kg: 0.9, m3: 0.009 },
+  { sku: "DF-502", nombre: "Báscula digital de baño cristal templado", categoria: "Cuidado personal", precio: 185.00, stock: 5,  kg: 1.8, m3: 0.010 },
 ];
 
 const PRODUCTOS = (_SNAP.connected && Array.isArray(_SNAP.productos) && _SNAP.productos.length)
@@ -323,64 +317,32 @@ function sincronizarStockProductos(m) {
 sincronizarStockProductos();
 
 function getMovimientos() { return leerLS(LS_MOVS) || []; }
-function getMovs() {
-  return getMovimientos().map((m) => {
-    const p = PRODUCTOS.find((x) => x.sku === m.sku);
-    return {
-      ...m,
-      fecha: m.fecha || m.ts,
-      nombre: m.nombre || (p ? p.nombre : m.sku),
-      cant: m.cant !== undefined ? m.cant : (m.delta ?? 0),
-      saldo: m.saldo !== undefined ? m.saldo : (m.stockDespues ?? 0),
-      quien: m.quien || m.usuario || "Sistema",
-    };
-  });
-}
 function registrarMovimiento(mov) {
   const m = getStockMap();
   const actual = Number(m[mov.sku] ?? 0);
   const delta = Number(mov.delta) || 0;
-  const nuevo = actual + delta;
-  if (nuevo < 0) return null;
+  const nuevo = Math.max(0, actual + delta);
   m[mov.sku] = nuevo;
   saveStockMap(m);
   const s = typeof getSession === "function" ? getSession() : null;
-  const prodObj = PRODUCTOS.find((x) => x.sku === mov.sku);
   const lista = getMovimientos();
-  const ahoraIso = new Date().toISOString();
-  const usr = mov.usuario || (s ? s.name : "Sistema");
   const reg = {
     id: "MOV-" + Date.now() + "-" + Math.floor(Math.random() * 900 + 100),
-    ts: ahoraIso,
-    fecha: ahoraIso,
+    ts: new Date().toISOString(),
     sku: mov.sku,
-    nombre: prodObj ? prodObj.nombre : mov.sku,
-    tipo: mov.tipo || (delta >= 0 ? "Entrada" : "Salida"),
+    tipo: mov.tipo || (delta >= 0 ? "entrada" : "salida"),
     delta: nuevo - actual,
-    cant: nuevo - actual,
     stockAntes: actual,
     stockDespues: nuevo,
-    saldo: nuevo,
     motivo: mov.motivo || "",
     ref: mov.ref || "",
-    usuario: usr,
-    quien: usr,
+    usuario: mov.usuario || (s ? s.name : "Sistema"),
   };
   lista.unshift(reg);
   if (lista.length > 400) lista.length = 400;
   guardarLS(LS_MOVS, lista);
-  if (typeof audit === "function") audit("inventario." + String(reg.tipo).toLowerCase(), `${reg.sku} (${reg.delta >= 0 ? "+" : ""}${reg.delta}) → ${reg.stockDespues}`);
+  if (typeof audit === "function") audit("inventario." + reg.tipo, `${reg.sku} (${reg.delta >= 0 ? "+" : ""}${reg.delta}) → ${reg.stockDespues}`);
   return reg;
-}
-function moverStock(sku, delta, tipo, motivo, quien, ref) {
-  const d = Number(delta) || 0;
-  const cur = Number(getStockMap()[sku] ?? 0);
-  if (cur + d < 0) {
-    return { ok: false, error: `Stock insuficiente en ${sku} (actual: ${cur}, requerido: ${Math.abs(d)}).` };
-  }
-  const mov = registrarMovimiento({ sku, delta: d, tipo, motivo, usuario: quien, ref });
-  if (!mov) return { ok: false, error: "No se pudo registrar el movimiento." };
-  return { ok: true, saldo: mov.stockDespues, mov };
 }
 
 function getClientes() {
@@ -448,29 +410,29 @@ function seedPedidos() {
   };
 
   const base = [
-    armar(48, 0,  "Por aprobar",           0.2,  1, "Tienda web", "Tarjeta (enlace de pago)", "Alta",    0,  [["DF-LAP-01", 1, 0], ["DF-PRF-02", 1, 0]], "Llamar 15 minutos antes de llegar.", "Cliente frecuente · pago con tarjeta solicitado en tienda web"),
-    armar(47, 4,  "Por aprobar",           0.5,  2, "Tienda web", "Transferencia bancaria",   "Normal", 45,  [["DF-PRF-01", 2, 0], ["DF-PRF-05", 1, 0]], "Dejar en recepción si no estoy.", ""),
-    armar(46, 10, "Por aprobar",           0.8,  1, "Tienda web", "Contra entrega",           "Normal", 35,  [["DF-CMP-05", 1, 0], ["DF-PRF-03", 2, 0]], "Entregar por la tarde por favor.", ""),
-    armar(45, 5,  "Por aprobar",           1.3,  3, "Tienda web", "Transferencia bancaria",   "Alta",   65,  [["DF-MON-04", 2, 0], ["DF-CMP-06", 2, 0]], "Empacar bien para transporte a Xela.", "Solicita confirmación de cuenta bancaria por correo"),
-    armar(44, 1,  "Pendiente de despacho", 3,    1, "Teléfono",   "Crédito empresarial",      "Urgente", 0,  [["DF-MON-03", 4, 5], ["DF-LAP-03", 2, 5], ["DF-NET-01", 2, 0]], "Entregar en bodega 8 antes de las 11:00.", "OC-88412 autorizada por gerencia", { minLiquidacion: 18, fechaAprobacion: h(2.7) }),
-    armar(43, 2,  "Pendiente de despacho", 5,    1, "WhatsApp",   "Contra entrega",           "Normal", 35,  [["DF-CMP-03", 1, 0], ["DF-CMP-05", 1, 0]], "Avisar en garita.", "", { minLiquidacion: 24, fechaAprobacion: h(4.6) }),
-    armar(42, 3,  "En preparación",        9,    1, "Teléfono",   "Crédito empresarial",      "Alta",    0,  [["DF-LAP-05", 3, 8], ["DF-MON-04", 3, 5]], "Recibe Héctor Samayoa en portón lateral.", "Cliente mayorista", { picking: { "DF-LAP-05": 3, "DF-MON-04": 2 }, minLiquidacion: 15, fechaAprobacion: h(8.75), rutaId: "RUT-0001" }),
-    armar(41, 7,  "Pendiente de despacho", 14,   2, "Correo",     "Transferencia bancaria",   "Normal", 35,  [["DF-LAP-03", 2, 0], ["DF-MON-03", 2, 0]], "Subir al sexto nivel por elevadores pares.", "Transferencia verificada #994102", { minLiquidacion: 32, fechaAprobacion: h(13.4) }),
-    armar(40, 6,  "Borrador",              18,   3, "WhatsApp",   "Contra entrega",           "Normal", 35,  [["DF-PRF-04", 1, 0]], "", "Pendiente que el cliente confirme si agrega webcam"),
-    armar(39, 13, "En preparación",        22,   1, "Correo",     "Crédito empresarial",      "Alta",    0,  [["DF-MON-04", 4, 10], ["DF-NET-02", 2, 5]], "Entregar en proveeduría antes de las 14:00.", "Contrato anual vigente", { picking: { "DF-MON-04": 4, "DF-NET-02": 2 }, minLiquidacion: 20, fechaAprobacion: h(21.6), rutaId: "RUT-0002" }),
-    armar(38, 11, "En ruta",               27,   0, "Teléfono",   "Transferencia bancaria",   "Normal", 25,  [["DF-CMP-06", 2, 0], ["DF-PRF-05", 2, 0]], "Timbre 304.", "Ruta metropolitana mañana", { rutaId: "RUT-0003", empacadoPor: "Marco Tulio Reyes", minLiquidacion: 22, fechaAprobacion: h(26.6), minEmpaque: 19, fechaEmpaque: h(25.5), fechaEnvio: h(24.2), horasDespacho: 2.8, enPlazo: true }),
-    armar(37, 8,  "Pendiente de despacho", 31,   2, "WhatsApp",   "Contra entrega",           "Normal", 50,  [["DF-LAP-05", 1, 0], ["DF-PRF-02", 2, 0]], "", "", { minLiquidacion: 28, fechaAprobacion: h(30.5) }),
-    armar(36, 9,  "En ruta",               46,   0, "Teléfono",   "Transferencia bancaria",   "Alta",   75,  [["DF-NET-01", 2, 5], ["DF-MON-04", 2, 5]], "Portón de servicio al costado del parqueo.", "Envío departamental norte", { rutaId: "RUT-0004", empacadoPor: "Marco Tulio Reyes", minLiquidacion: 19, fechaAprobacion: h(45.7), minEmpaque: 24, fechaEmpaque: h(44.5), fechaEnvio: h(43.0), horasDespacho: 3.0, enPlazo: true }),
-    armar(35, 0,  "Entregado",             54,  -1, "Tienda web", "Tarjeta (enlace de pago)", "Normal",  0,  [["DF-PRF-01", 1, 0], ["DF-PRF-02", 1, 0]], "Entregar en recepción.", "", { minLiquidacion: 25, fechaAprobacion: h(53.5), minEmpaque: 18, fechaEmpaque: h(52.2), fechaEnvio: h(51.0), horasDespacho: 3.0, enPlazo: true, entregadoEn: h(30), recibidoPor: "Recepción Edificio Reforma" }),
-    armar(34, 4,  "Entregado",             72,  -2, "WhatsApp",   "Contra entrega",           "Normal", 45,  [["DF-LAP-05", 1, 0]], "", "", { minLiquidacion: 30, fechaAprobacion: h(71.5), minEmpaque: 22, fechaEmpaque: h(70.0), fechaEnvio: h(68.5), horasDespacho: 3.5, enPlazo: true, entregadoEn: h(49), recibidoPor: "María Fernanda Cabrera" }),
-    armar(33, 5,  "Entregado",             95,  -3, "Teléfono",   "Transferencia bancaria",   "Normal", 60,  [["DF-MON-02", 1, 0], ["DF-CMP-03", 1, 0], ["DF-PRF-03", 2, 5]], "", "", { minLiquidacion: 21, fechaAprobacion: h(94.6), minEmpaque: 25, fechaEmpaque: h(93.0), fechaEnvio: h(91.2), horasDespacho: 3.8, enPlazo: true, entregadoEn: h(68), recibidoPor: "Gabriela Quemé" }),
-    armar(32, 12, "Cancelado",             110, -3, "Teléfono",   "Contra entrega",           "Normal", 55,  [["DF-CMP-02", 1, 0]], "", "Cliente solicitó cancelar por cambio de presupuesto"),
-    armar(31, 1,  "Entregado",             138, -4, "Correo",     "Crédito empresarial",      "Normal",  0,  [["DF-LAP-03", 2, 10], ["DF-MON-03", 3, 10]], "Entregar en bodega 8.", "Proyecto ampliación oficinas", { minLiquidacion: 17, fechaAprobacion: h(137.7), minEmpaque: 26, fechaEmpaque: h(136.0), fechaEnvio: h(134.8), horasDespacho: 3.2, enPlazo: true, entregadoEn: h(112), recibidoPor: "Ing. Roberto Castañeda" }),
+    armar(48, 0,  "Por aprobar",           1.2,  1, "Tienda web", "Tarjeta (enlace de pago)", "Alta",    0,  [["DF-103", 1, 0], ["DF-105", 1, 0]], "Llamar 15 minutos antes de llegar.", "Cliente frecuente · pago con tarjeta solicitado en tienda web"),
+    armar(47, 4,  "Por aprobar",           2.6,  2, "Tienda web", "Transferencia bancaria",   "Normal", 45,  [["DF-201", 2, 0], ["DF-205", 1, 0]], "Dejar en recepción si no estoy.", ""),
+    armar(46, 10, "Por aprobar",           4.0,  1, "Tienda web", "Contra entrega",           "Normal", 35,  [["DF-501", 1, 0], ["DF-302", 2, 0]], "Entregar por la tarde por favor.", ""),
+    armar(45, 5,  "Por aprobar",           5.5,  3, "Tienda web", "Transferencia bancaria",   "Alta",   65,  [["DF-101", 3, 0], ["DF-102", 2, 0]], "Empacar bien para transporte a Xela.", "Solicita confirmación de cuenta bancaria por correo"),
+    armar(44, 1,  "Pendiente de despacho", 3,    1, "Teléfono",   "Crédito empresarial",      "Urgente", 0,  [["DF-203", 4, 5], ["DF-204", 4, 5], ["DF-206", 6, 0]], "Entregar en bodega 8 antes de las 11:00.", "OC-88412 autorizada por gerencia"),
+    armar(43, 2,  "Pendiente de despacho", 5,    1, "WhatsApp",   "Contra entrega",           "Normal", 35,  [["DF-103", 1, 0], ["DF-107", 1, 0]], "Avisar en garita.", ""),
+    armar(42, 3,  "En preparación",        9,    1, "Teléfono",   "Crédito empresarial",      "Alta",    0,  [["DF-401", 5, 8], ["DF-402", 3, 5]], "Recibe Héctor Samayoa en portón lateral.", "Cliente mayorista", { picking: { "DF-401": 5, "DF-402": 2 } }),
+    armar(41, 7,  "Pendiente de despacho", 14,   2, "Correo",     "Transferencia bancaria",   "Normal", 35,  [["DF-301", 2, 0], ["DF-302", 3, 0]], "Subir al sexto nivel por elevadores pares.", "Transferencia verificada #994102"),
+    armar(40, 6,  "Borrador",              18,   3, "WhatsApp",   "Contra entrega",           "Normal", 35,  [["DF-202", 1, 0]], "", "Pendiente que el cliente confirme si agrega audífonos"),
+    armar(39, 13, "En preparación",        22,   1, "Correo",     "Crédito empresarial",      "Alta",    0,  [["DF-304", 6, 10], ["DF-303", 2, 5], ["DF-206", 10, 0]], "Entregar en proveeduría antes de las 14:00.", "Contrato anual vigente", { picking: { "DF-304": 6, "DF-303": 2, "DF-206": 10 } }),
+    armar(38, 11, "En ruta",               27,   0, "Teléfono",   "Transferencia bancaria",   "Normal", 25,  [["DF-207", 2, 0], ["DF-205", 2, 0]], "Timbre 304.", "Ruta metropolitana mañana", { rutaId: "RUT-2026-002", empacadoPor: "Marco Tulio Reyes" }),
+    armar(37, 8,  "Pendiente de despacho", 31,   2, "WhatsApp",   "Contra entrega",           "Normal", 50,  [["DF-102", 1, 0], ["DF-105", 2, 0]], "", ""),
+    armar(36, 9,  "En ruta",               46,   0, "Teléfono",   "Transferencia bancaria",   "Alta",   75,  [["DF-101", 4, 5], ["DF-501", 4, 5], ["DF-105", 4, 5]], "Portón de servicio al costado del parqueo.", "Envío departamental norte", { rutaId: "RUT-2026-001", empacadoPor: "Marco Tulio Reyes" }),
+    armar(35, 0,  "Entregado",             54,  -1, "Tienda web", "Tarjeta (enlace de pago)", "Normal",  0,  [["DF-201", 1, 0], ["DF-302", 1, 0]], "Entregar en recepción.", "", { entregadoEn: h(30), recibidoPor: "Recepción Edificio Reforma" }),
+    armar(34, 4,  "Entregado",             72,  -2, "WhatsApp",   "Contra entrega",           "Normal", 45,  [["DF-104", 1, 0]], "", "", { entregadoEn: h(49), recibidoPor: "María Fernanda Cabrera" }),
+    armar(33, 5,  "Entregado",             95,  -3, "Teléfono",   "Transferencia bancaria",   "Normal", 60,  [["DF-101", 2, 0], ["DF-106", 1, 0], ["DF-102", 2, 5]], "", "", { entregadoEn: h(68), recibidoPor: "Gabriela Quemé" }),
+    armar(32, 12, "Cancelado",             110, -3, "Teléfono",   "Contra entrega",           "Normal", 55,  [["DF-401", 1, 0]], "", "Cliente solicitó cancelar por cambio de presupuesto"),
+    armar(31, 1,  "Entregado",             138, -4, "Correo",     "Crédito empresarial",      "Normal",  0,  [["DF-301", 5, 10], ["DF-203", 5, 10]], "Entregar en bodega 8.", "Proyecto ampliación oficinas", { entregadoEn: h(112), recibidoPor: "Ing. Roberto Castañeda" }),
   ];
 
   const canalesHist = ["Teléfono", "WhatsApp", "Tienda web", "Correo", "Mostrador"];
   const pagosHist = ["Contra entrega", "Transferencia bancaria", "Tarjeta (enlace de pago)", "Crédito empresarial"];
-  const skus = PRODUCTOS.filter((x) => x.stock > 0).map((p) => p.sku);
+  const skus = PRODUCTOS.map((p) => p.sku);
   for (let n = 30; n >= 1; n--) {
     const cliIdx = (n * 3 + 1) % clis.length;
     const c = clis[cliIdx];
@@ -480,30 +442,16 @@ function seedPedidos() {
     const estado = n === 19 || n === 7 ? "Cancelado" : "Entregado";
     const s1 = skus[(n * 2) % skus.length];
     const s2 = skus[(n * 5 + 3) % skus.length];
-    const cant1 = (n % 2) + 1;
-    const cant2 = 1;
+    const cant1 = (n % 3) + 1;
+    const cant2 = ((n + 1) % 2) + 1;
     const defs = s1 === s2 ? [[s1, cant1 + 1, 0]] : [[s1, cant1, n % 4 === 0 ? 5 : 0], [s2, cant2, 0]];
     const envio = c.entrega.departamento === "Guatemala" ? (n % 3 === 0 ? 0 : 35) : 55;
-    const aTiempo = n % 12 !== 0;
-    const hDesp = aTiempo ? round2(2.1 + (n % 4) * 0.7) : round2(8.5 + (n % 3) * 0.6);
-    const minLiq = (n % 14 === 0) ? 68 : (14 + (n % 28));
-    const minEmp = 16 + (n % 13);
-    const entH = haceH - hDesp - 12;
+    const aTiempo = n % 7 !== 0;
+    const entH = haceH - (aTiempo ? 22 : 68);
     base.push(armar(
       n, cliIdx, estado, haceH, -Math.ceil(haceH / 24) + 1, canal, pago,
       n % 6 === 0 ? "Alta" : "Normal", envio, defs, "", "",
-      estado === "Entregado" ? {
-        minLiquidacion: minLiq,
-        fechaAprobacion: h(haceH - (minLiq / 60)),
-        minEmpaque: minEmp,
-        fechaEmpaque: h(Math.max(5, haceH - hDesp + 0.5)),
-        fechaEnvio: h(Math.max(4.5, haceH - hDesp)),
-        horasDespacho: hDesp,
-        enPlazo: aTiempo,
-        entregadoEn: h(Math.max(2, entH)),
-        recibidoPor: c.entrega.contacto,
-        aTiempo,
-      } : {}
+      estado === "Entregado" ? { entregadoEn: h(Math.max(4, entH)), recibidoPor: c.entrega.contacto, aTiempo } : {}
     ));
   }
   return base;
@@ -557,15 +505,14 @@ function nextId() {
   guardarLS(LS_SEQ, n);
   return `PED-2026-${String(n).padStart(4, "0")}`;
 }
-async function resetDatosDemo() {
+function resetDatosDemo() {
   [LS_PEDIDOS, LS_CLIENTES, LS_SEQ, LS_VEHICULOS, LS_RUTAS, LS_STOCK, LS_MOVS, "df_cuentas_v1", "df_carrito_v1", "df_metas_v1"].forEach((k) => localStorage.removeItem(k));
   for (const [sku, cant] of Object.entries(STOCK_INICIAL)) {
     const p = PRODUCTOS.find((x) => x.sku === sku);
     if (p) p.stock = cant;
   }
   try {
-    await fetch("api.php?action=reset_demo", { method: "POST" });
+    fetch("api.php?action=reset_demo", { method: "POST" }).catch(() => {});
   } catch (e) {}
   if (typeof audit === "function") audit("sistema.reset", "Restauración de datos de demostración");
 }
-window.resetDemo = resetDatosDemo;

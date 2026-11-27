@@ -1,31 +1,29 @@
 <?php
 $pageTitle = 'Picking y carga';
-$pageCss   = ['css/logistica.css'];
-$pageLibs  = ['js/logistica.js', 'js/xlsx-mini.js'];
 $pageStyles = <<<'CSS'
 
   .sum { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; padding: 18px 20px; align-items: center; }
   .sum .who { display: flex; gap: 14px; align-items: center; } .sum .who b { display: block; font-size: 17px; } .sum .who span { color: var(--muted); font-size: 13px; }
   .steps { display: flex; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
-  .st { flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: #f8fafc; color: var(--muted); font-weight: 600; font-size: 14px; }
-  .st i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #e2e8f0; color: #334155; font-size: 13px; }
-  .st.on { color: #4c1d95; border-color: #8b7cf6; background: #f5f3ff; } .st.on i { background: #8b7cf6; color: #fff; }
-  .st.ok { color: #166534; border-color: #86efac; background: #f0fdf4; } .st.ok i { background: #16a34a; color: #fff; }
+  .st { flex: 1 1 180px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.03); color: var(--muted); font-weight: 600; font-size: 14px; }
+  .st i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); font-size: 13px; }
+  .st.on { color: #fff; border-color: #8b7cf6; background: rgba(139,124,246,.15); } .st.on i { background: #8b7cf6; }
+  .st.ok { color: #fff; border-color: rgba(47,201,134,.6); } .st.ok i { background: #2fc986; }
   .panel + .panel { margin-top: 18px; }
   .pbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
   .pbar .sp { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-  .ubic { font-family: ui-monospace, Menlo, monospace; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; white-space: nowrap; }
+  .ubic { font-family: ui-monospace, Menlo, monospace; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: rgba(139,124,246,.2); color: #d9d3ff; white-space: nowrap; }
   .qty { display: inline-flex; align-items: center; gap: 6px; } .qty input { width: 64px; height: 34px; text-align: center; }
   tr.done td { opacity: .55; } tr.warn td:first-child { box-shadow: inset 3px 0 #ef5b66; }
-  .stop { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); cursor: pointer; }
-  .stop input { width: 20px; height: 20px; accent-color: #16a34a; } .stop .n { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #f1f5f9; color: #0f172a; font-weight: 700; flex: none; }
+  .stop { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: pointer; }
+  .stop input { width: 20px; height: 20px; accent-color: #2fc986; } .stop .n { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.08); font-weight: 700; flex: none; }
   .stop .t { flex: 1; min-width: 0; } .stop .t b { display: block; } .stop .t span { color: var(--muted); font-size: 13px; }
-  .stop.done { background: #f0fdf4; }
+  .stop.done { background: rgba(47,201,134,.07); }
   .hint { padding: 12px 18px; color: var(--muted); font-size: 13.5px; border-bottom: 1px solid var(--border); }
   .lock { padding: 40px 20px; text-align: center; color: var(--muted); }
   .final { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 18px 20px; }
-  .final .msg { flex: 1 1 260px; color: var(--muted); } .final .msg b { color: #0f172a; }
-  .ok-b { background: #f0fdf4; border: 1px solid #86efac; border-radius: 16px; }
+  .final .msg { flex: 1 1 260px; color: var(--muted); } .final .msg b { color: #fff; }
+  .ok-b { background: rgba(47,201,134,.12); border: 1px solid rgba(47,201,134,.5); border-radius: 16px; }
   @media (max-width: 800px) { .sum { grid-template-columns: 1fr; } }
 CSS;
 require_once __DIR__ . '/includes/header.php';
@@ -61,15 +59,13 @@ require_once __DIR__ . '/includes/header.php';
 
   function render() {
     const r = R(), main = document.getElementById("main");
-    if (!r || !["Planificada", "Despachada", "Entregada"].includes(r.estado)) { main.innerHTML = '<div class="lock"><h2>Ruta no disponible</h2><p>La ruta no existe o fue cancelada.</p><a class="btn" href="bd-cargas">Volver</a></div>'; return; }
+    if (!r || (r.estado !== "Planificada" && r.estado !== "Despachada")) { main.innerHTML = '<div class="lock"><h2>Ruta no disponible</h2><p>La ruta no existe o fue cancelada.</p><a class="btn" href="bd-cargas">Volver</a></div>'; return; }
     const v = getVehiculo(r.vehiculoId) || { nombre: "—", placa: "", tipo: "", capKg: 1, capM3: 1 }, c = cargaRuta(r);
-    const desp = r.estado === "Despachada" || r.estado === "Entregada", e = desp ? "Cargada" : estadoCarga(r);
+    const desp = r.estado === "Despachada", e = desp ? "Cargada" : estadoCarga(r);
     const lin = lineasPicking(r);
-    const preparar = can("bd.picking.ejecutar"), editable = preparar && e === "En picking";
+    const preparar = can("bd.cargas.preparar"), editable = preparar && e === "En picking";
     const pickOk = e !== "Pendiente" && (desp || pickingCompleto(r)), cargaOk = desp || e === "Cargada";
-    const picksMap = (r.carga && r.carga.picks) ? r.carga.picks : {};
-    const cargadosArr = (r.carga && Array.isArray(r.carga.cargados)) ? r.carga.cargados : [];
-    const hechas = r.carga ? lin.filter((l) => (picksMap[l.sku] || 0) === l.cant).length : 0;
+    const hechas = r.carga ? lin.filter((l) => (r.carga.picks[l.sku] || 0) === l.cant).length : 0;
     const orden = [...r.pedidos].reverse();   // LIFO: la última parada se carga primero
 
     let h = `<div class="page-title"><div><div class="eyebrow"><a href="bd-cargas" style="color:inherit">← Preparación y carga</a></div><h1>Ruta ${esc(r.id)}</h1><p>${desp ? "Esta ruta ya salió. Solo consulta." : "Sigue los tres pasos: picking, carga en el camión y salida."}</p></div></div>`;
@@ -78,29 +74,29 @@ require_once __DIR__ . '/includes/header.php';
 
     // Paso 1
     h += `<section class="panel"><div class="panel-h"><span class="n">1</span><h2>Picking list</h2><span class="sub">${lin.length} líneas · ordenadas por ubicación${r.carga ? ` · ${hechas}/${lin.length} listas` : ""}</span></div>`;
-    h += `<div class="pbar">` + (e === "Pendiente" && preparar ? '<button class="btn primary" data-act="iniciar">Iniciar picking</button><span class="muted">Al iniciar, los pedidos pasan a «En preparación» y Logística ya no podrá modificar la ruta.</span>' : "") +
-      `<div class="sp">${editable ? '<button class="btn sm" data-act="todo">Marcar todo recogido</button>' : ""}${can("bd.picking.ver") ? '<button class="btn sm" data-act="print">Imprimir picking list</button><button class="btn sm" data-act="xlsx">Exportar Excel</button>' : ""}</div></div>`;
+    h += `<div class="pbar">` + (e === "Pendiente" && preparar ? '<button class="btn primary" data-act="iniciar">Iniciar picking</button><span class="muted">Al iniciar, los pedidos pasan a «En empaque» y Logística ya no podrá modificar la ruta.</span>' : "") +
+      `<div class="sp">${editable ? '<button class="btn sm" data-act="todo">Marcar todo recogido</button>' : ""}${can("bd.cargas.exportar") ? '<button class="btn sm" data-act="print">Imprimir picking list</button><button class="btn sm" data-act="xlsx">Exportar Excel</button>' : ""}</div></div>`;
     h += `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ubicación</th><th>SKU</th><th>Producto</th><th>Pedidos</th><th>Pedir</th><th>En stock</th><th>Recogido</th></tr></thead><tbody>` + lin.map((l) => {
-      const got = r.carga ? (picksMap[l.sku] || 0) : 0, st = stockDe(l.sku), falta = !desp && e !== "Cargada" && st < l.cant;
+      const got = r.carga ? (r.carga.picks[l.sku] || 0) : 0, st = stockDe(l.sku), falta = !desp && e !== "Cargada" && st < l.cant;
       return `<tr class="${got === l.cant && r.carga ? "done" : ""} ${falta ? "warn" : ""}"><td><span class="ubic">${esc(l.ubic)}</span></td><td>${esc(l.sku)}</td><td>${esc(l.nombre)}</td><td class="sub">${l.pedidos.map((x) => `${esc(x.id.slice(-4))}×${x.cant}`).join(" · ")}</td><td><b>${l.cant}</b></td>` +
         `<td>${desp || e === "Cargada" ? "—" : `<span class="badge" style="--c:${falta ? "#ef5b66" : "#2fc986"}">${st}${falta ? " · insuficiente" : ""}</span>`}</td>` +
         `<td>${editable ? `<span class="qty"><input class="inp" type="number" min="0" max="${l.cant}" value="${got}" data-pick="${l.sku}"><button class="btn sm icon" data-full="${l.sku}" title="Completo">✓</button></span>` : (r.carga ? `${got} / ${l.cant}` : "—")}</td></tr>`;
     }).join("") + `</tbody></table></div></section>`;
 
     // Paso 2
-    h += `<section class="panel"><div class="panel-h"><span class="n">2</span><h2>Carga en el camión</h2><span class="sub">${r.carga ? cargadosArr.length + "/" + r.pedidos.length + " pedidos" : ""}</span></div>`;
+    h += `<section class="panel"><div class="panel-h"><span class="n">2</span><h2>Carga en el camión</h2><span class="sub">${r.carga ? (r.carga.cargados || []).length + "/" + r.pedidos.length + " pedidos" : ""}</span></div>`;
     if (!pickOk) h += '<div class="lock">Completa el picking para habilitar la carga.</div>';
     else {
-      h += '<div class="hint">Carga en este orden: <b style="color:#0f172a">la última parada va primero</b>, para que el piloto pueda sacar los pedidos conforme avanza la ruta.</div>';
-      h += orden.map((id) => { const p = getPedido(id), n = r.pedidos.indexOf(id) + 1, ok = desp || cargadosArr.includes(id), k = cargaPedido(p);
+      h += '<div class="hint">Carga en este orden: <b style="color:#fff">la última parada va primero</b>, para que el piloto pueda sacar los pedidos conforme avanza la ruta.</div>';
+      h += orden.map((id) => { const p = getPedido(id), n = r.pedidos.indexOf(id) + 1, ok = desp || (r.carga.cargados || []).includes(id), k = cargaPedido(p);
         return `<label class="stop ${ok ? "done" : ""}"><input type="checkbox" data-load="${esc(id)}" ${ok ? "checked" : ""} ${editable ? "" : "disabled"}><span class="n">${n}</span><div class="t"><b>${esc(p.id)} · ${esc(p.cliente.nombre)}</b><span>${esc(p.entrega.municipio)} · ${p.items.map((x) => `${x.cantidad}× ${esc(x.nombre)}`).join(", ")}</span></div><span class="muted">${fmtKg(k.kg)}</span></label>`; }).join("");
     }
     h += `</section>`;
 
     // Paso 3
     h += `<section class="panel"><div class="panel-h"><span class="n">3</span><h2>Salida</h2></div>`;
-    if (desp) h += `<div class="final"><div class="msg"><b>Ruta ${r.estado === "Entregada" ? "entregada" : "despachada"}</b> el ${fmtFecha(r.despachadaEn || r.creadaEn)}. Los pedidos están en «${r.estado === "Entregada" ? "Entregado" : "En ruta"}».</div></div>`;
-    else if (e === "Cargada") h += `<div class="final"><div class="msg"><b>Carga confirmada</b> por ${esc((r.carga && r.carga.confirmadaPor) || "Bodega")} el ${fmtFecha((r.carga && r.carga.fin) || r.despachadaEn || r.creadaEn)}. El inventario ya se descontó.</div>${can("log.rutas.despachar") ? '<button class="btn primary" data-act="despachar">Liberar salida del camión</button>' : '<span class="muted">Logística despachará la ruta.</span>'}</div>`;
+    if (desp) h += `<div class="final"><div class="msg"><b>Ruta despachada</b> el ${fmtFecha(r.despachadaEn)}. Los pedidos están en «Enviado».</div></div>`;
+    else if (e === "Cargada") h += `<div class="final"><div class="msg"><b>Carga confirmada</b> por ${esc(r.carga.confirmadaPor || "Bodega")} el ${fmtFecha(r.carga.fin)}. El inventario ya se descontó.</div>${can("bd.cargas.despachar") ? '<button class="btn primary" data-act="despachar">Liberar salida del camión</button>' : '<span class="muted">Logística despachará la ruta.</span>'}</div>`;
     else if (e === "En picking") {
       const listo = pickOk && cargaCompleta(r);
       h += `<div class="final"><div class="msg">${listo ? "Todo recogido y cargado. <b>Confirma</b> para descontar el inventario." : "Completa el picking y marca cada pedido como cargado para poder confirmar."}</div>${can("bd.cargas.confirmar") ? `<button class="btn primary" data-act="confirmar" ${listo ? "" : "disabled"}>Confirmar carga</button>` : ""}</div>`;
@@ -116,7 +112,7 @@ require_once __DIR__ . '/includes/header.php';
       if (fu) { setPick(rutaId, fu.dataset.full, lineasPicking(r).find((l) => l.sku === fu.dataset.full).cant); render(); return; }
       if (!b) return;
       const a = b.dataset.act;
-      if (a === "iniciar") { iniciarPicking(rutaId, user()); toast("Picking iniciado. Pedidos en «En preparación»", "ok"); render(); }
+      if (a === "iniciar") { iniciarPicking(rutaId, user()); toast("Picking iniciado. Pedidos en «En empaque»", "ok"); render(); }
       else if (a === "todo") { marcarTodoPick(rutaId); render(); }
       else if (a === "print") imprimir(r);
       else if (a === "xlsx") xlsx(r);
@@ -125,7 +121,7 @@ require_once __DIR__ . '/includes/header.php';
           const x = confirmarCarga(rutaId, user()); toast(x.ok ? "Carga confirmada" : x.error, x.ok ? "ok" : "bad"); render();
         }
       } else if (a === "despachar") {
-        if (await confirmar("Liberar salida", "El camión sale ahora: los pedidos pasarán a «En ruta».", "Liberar salida")) {
+        if (await confirmar("Liberar salida", "El camión sale ahora: los pedidos pasarán a «Enviado».", "Liberar salida")) {
           const x = despacharRuta(rutaId, user()); toast(x.ok ? "Ruta despachada" : x.error, x.ok ? "ok" : "bad"); render();
         }
       }

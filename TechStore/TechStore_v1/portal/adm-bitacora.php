@@ -93,10 +93,9 @@ require_once __DIR__ . '/includes/header.php';
       });
       document.getElementById("btn-reset").addEventListener("click", async () => {
         if (await confirmar("Restaurar datos de demostración", "Se restablecerán pedidos, clientes, rutas, stock y metas a su estado inicial tanto en el navegador como en MySQL.", "Restaurar todo", true)) {
-          await resetDatosDemo();
+          resetDatosDemo();
           render();
           toast("Datos de demostración restaurados", "ok");
-          location.reload();
         }
       });
     }

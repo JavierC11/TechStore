@@ -11,51 +11,41 @@ $flashMsg  = '';
 $flashType = 'ok';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
-    $sessRole = $_SESSION['df_session']['role'] ?? '';
-    $sessUser = $_SESSION['df_session']['user'] ?? '';
-    if ($sessRole !== 'Administrador' || $sessUser === '') {
-        http_response_code(403);
-        $flashMsg  = 'Acceso denegado: inicia sesión como Administrador para guardar cambios en CMS.';
-        $flashType = 'bad';
-    } else {
-        $postAction = $_POST['form_action'] ?? '';
-        try {
-            if ($postAction === 'save_cms') {
-                $keys = [
-                    'empresa', 'producto', 'lema', 'color_primario',
-                    'telefono_soporte', 'correo_soporte', 'pie_pagina',
-                    'anuncio_texto', 'hero_eyebrow', 'hero_titulo_1',
-                    'hero_titulo_acento', 'hero_subtitulo',
-                    'perk_1', 'perk_2', 'perk_3',
-                    'iva_porcentaje', 'envio_base', 'envio_gratis_desde'
-                ];
-                $stmt = $pdo->prepare("
-                    INSERT INTO `configuracion_sitio` (`clave`, `valor`)
-                    VALUES (?, ?)
-                    ON DUPLICATE KEY UPDATE `valor` = VALUES(`valor`)
-                ");
-                foreach ($keys as $k) {
-                    if (isset($_POST[$k])) {
-                        $stmt->execute([$k, trim((string)$_POST[$k])]);
-                    }
+    $postAction = $_POST['form_action'] ?? '';
+    try {
+        if ($postAction === 'save_cms') {
+            $keys = [
+                'empresa', 'producto', 'lema', 'color_primario',
+                'telefono_soporte', 'correo_soporte', 'pie_pagina',
+                'anuncio_texto', 'hero_eyebrow', 'hero_titulo_1',
+                'hero_titulo_acento', 'hero_subtitulo',
+                'perk_1', 'perk_2', 'perk_3',
+                'iva_porcentaje', 'envio_base', 'envio_gratis_desde'
+            ];
+            $stmt = $pdo->prepare("
+                INSERT INTO `configuracion_sitio` (`clave`, `valor`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `valor` = VALUES(`valor`)
+            ");
+            foreach ($keys as $k) {
+                if (isset($_POST[$k])) {
+                    $stmt->execute([$k, trim((string)$_POST[$k])]);
                 }
-                $anuncioActivo = isset($_POST['anuncio_activo']) ? '1' : '0';
-                $stmt->execute(['anuncio_activo', $anuncioActivo]);
-
-                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'pagina.configurar', ?)");
-                $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser, 'Actualización de textos de la página, portada de tienda y reglas comerciales en MySQL.']);
-                $flashMsg = 'Los cambios de la página y parámetros comerciales se guardaron en MySQL y ya están activos en todo el portal.';
-            } elseif ($postAction === 'restore_cms_defaults') {
-                $pdo->exec("TRUNCATE TABLE `configuracion_sitio`");
-                seedInitialDatabase($pdo);
-                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'pagina.restaurar', 'Restauración de textos predeterminados de fábrica en CMS')");
-                $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser]);
-                $flashMsg = 'Se restauraron los textos y valores predeterminados de fábrica.';
             }
-        } catch (Throwable $e) {
-            $flashMsg  = $e->getMessage();
-            $flashType = 'bad';
+            $anuncioActivo = isset($_POST['anuncio_activo']) ? '1' : '0';
+            $stmt->execute(['anuncio_activo', $anuncioActivo]);
+
+            $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'df_admin', 'pagina.configurar', ?)");
+            $stmtBit->execute([date('Y-m-d H:i:s'), 'Actualización de textos de la página, portada de tienda y reglas comerciales en MySQL.']);
+            $flashMsg = 'Los cambios de la página y parámetros comerciales se guardaron en MySQL y ya están activos en todo el portal.';
+        } elseif ($postAction === 'restore_cms_defaults') {
+            $pdo->exec("TRUNCATE TABLE `configuracion_sitio`");
+            seedInitialDatabase($pdo);
+            $flashMsg = 'Se restauraron los textos y valores predeterminados de fábrica.';
         }
+    } catch (Throwable $e) {
+        $flashMsg  = $e->getMessage();
+        $flashType = 'bad';
     }
 }
 

@@ -5,10 +5,10 @@ $pageStyles = <<<'CSS'
   .rlist { display: flex; flex-direction: column; gap: 8px; }
   .ritem {
     display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px;
-    border: 1px solid var(--border); background: #f8fafc; cursor: pointer; text-align: left;
+    border: 1px solid var(--border); background: rgba(255,255,255,.04); cursor: pointer; text-align: left;
   }
-  .ritem:hover { background: #f1f5f9; }
-  .ritem.on { border-color: #93c5fd; background: #eff6ff; }
+  .ritem:hover { background: rgba(255,255,255,.08); }
+  .ritem.on { border-color: rgba(249,115,22,.7); background: rgba(249,115,22,.15); }
   .ritem .top-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ritem b { font-size: 15px; }
   .ritem span { font-size: 12.5px; color: var(--muted); }
@@ -16,9 +16,9 @@ $pageStyles = <<<'CSS'
   .mod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
   .mod-chip {
     display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 12px;
-    border: 1px solid var(--border); background: #f8fafc; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(255,255,255,.04); cursor: pointer;
   }
-  .mod-chip:has(input:checked) { border-color: #93c5fd; background: #eff6ff; }
+  .mod-chip:has(input:checked) { border-color: rgba(249,115,22,.65); background: rgba(249,115,22,.14); }
   .perm-group { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
   .perm-group h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .9px; color: var(--orange-soft); display: flex; justify-content: space-between; }
   .perm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 14px; }

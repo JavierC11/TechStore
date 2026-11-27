@@ -2,17 +2,6 @@
     RewriteEngine On
     Options -MultiViews -Indexes
 
-    RewriteCond %{HTTP:Authorization} .
-    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-
-    # Bloquear archivos ocultos (excepto .well-known) y rutas sensibles
-    RewriteRule (?:^|/)\.(?!well-known) - [F,L]
-    RewriteRule ^config/ - [F,L]
-    RewriteRule ^sql/ - [F,L]
-    RewriteRule ^secrets/ - [F,L]
-    RewriteRule ^(Dockerfile|docker-compose.*\.yml|credenciales\.txt|\.env.*)$ - [F,L,NC]
-    RewriteRule \.(sql|md|sh|bat|env)$ - [F,L,NC]
-
     # Si la ruta raíz se solicita directamente, servir index.php
     DirectoryIndex index.php tienda.php inicio.php
 
@@ -24,7 +13,6 @@
     RewriteRule ^usuarios/?$ adm-usuarios.php [L,QSA]
     RewriteRule ^roles/?$ adm-roles.php [L,QSA]
     RewriteRule ^bitacora/?$ adm-bitacora.php [L,QSA]
-    RewriteRule ^alertas/?$ adm-alertas.php [L,QSA]
     RewriteRule ^carrito/?$ t-carrito.php [L,QSA]
     RewriteRule ^checkout/?$ t-checkout.php [L,QSA]
     RewriteRule ^cuenta/?$ t-cuenta.php [L,QSA]
@@ -43,3 +31,4 @@
     RewriteCond %{REQUEST_FILENAME}.php -f
     RewriteRule ^([a-zA-Z0-9_-]+)/?$ $1.php [L,QSA]
 </IfModule>
+

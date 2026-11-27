@@ -1,16 +1,14 @@
 <?php
 $pageTitle = 'Flota';
-$pageCss   = ['css/logistica.css'];
-$pageLibs  = ['js/logistica.js'];
 $pageStyles = <<<'CSS'
 
   .fl { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-  .vc { border: 1px solid var(--border); border-radius: 18px; padding: 18px; background: #ffffff; display: flex; flex-direction: column; gap: 14px; }
+  .vc { border: 1px solid var(--border); border-radius: 18px; padding: 18px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 14px; }
   .vc-h { display: flex; align-items: center; gap: 12px; } .vc-h b { display: block; font-size: 16px; } .vc-h span.s { color: var(--muted); font-size: 12.5px; }
   .vc-h .badge { margin-left: auto; }
-  .caps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .caps div { padding: 10px 12px; border-radius: 12px; background: #f8fafc; font-size: 12px; color: var(--muted); } .caps b { display: block; color: #0f172a; font-size: 16px; }
+  .caps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .caps div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 12px; color: var(--muted); } .caps b { display: block; color: #fff; font-size: 16px; }
   .vc p { margin: 0; font-size: 13px; color: var(--muted); } .vc-f { display: flex; gap: 8px; margin-top: auto; }
-  .frm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .frm .full { grid-column: 1 / -1; } .err { color: #dc2626; font-size: 13px; min-height: 18px; }
+  .frm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .frm .full { grid-column: 1 / -1; } .err { color: #ff8b95; font-size: 13px; min-height: 18px; }
   @media (max-width: 560px) { .frm { grid-template-columns: 1fr; } }
 CSS;
 require_once __DIR__ . '/includes/header.php';
@@ -25,22 +23,22 @@ require_once __DIR__ . '/includes/header.php';
   <script>
 
   const s = requireModulo("logistica");
-  const edita = () => can("log.flota.gestionar");
+  const edita = () => can("lg.flota.editar");
 
   function render() {
     document.getElementById("fl").innerHTML = getVehiculos().map((v) => {
       const pl = rutaPlanificada(v.id);
-      const act = getRutas().filter((r) => r.vehiculoId === v.id && r.estado === "Despachada").sort((a, b) => new Date(b.despachadaEn || b.creadaEn) - new Date(a.despachadaEn || a.creadaEn))[0];
-      const info = pl ? `Ruta planificada ${pl.id} · ${pl.pedidos.length} pedidos` : v.estado === "En ruta" && act ? `En ruta ${act.id} desde ${fmtFecha(act.despachadaEn || act.creadaEn)}` : "Sin ruta activa";
+      const act = getRutas().filter((r) => r.vehiculoId === v.id && r.estado === "Despachada").sort((a, b) => new Date(b.despachadaEn) - new Date(a.despachadaEn))[0];
+      const info = pl ? `Ruta planificada ${pl.id} · ${pl.pedidos.length} pedidos` : v.estado === "En ruta" && act ? `En ruta ${act.id} desde ${fmtFecha(act.despachadaEn)}` : "Sin ruta activa";
       return `<article class="vc"><div class="vc-h"><div class="vico" style="--c:${TIPOS_VEHICULO[v.tipo] || "#22b8cf"}">${ICONO_CAMION}</div><div><b>${esc(v.nombre)}</b><span class="s">${esc(v.placa)} · ${esc(v.tipo)}</span></div><span class="badge" style="--c:${ESTADOS_VEHICULO[v.estado]}">${v.estado}</span></div>` +
         `<div class="caps"><div>Capacidad de peso<b>${fmtKg(v.capKg)}</b></div><div>Capacidad de volumen<b>${fmtM3(v.capM3)}</b></div></div>` +
-        `<p>Piloto habitual: <b style="color:#0f172a">${esc(v.pilotoHabitual || "—")}</b><br>${esc(info)}</p>` +
+        `<p>Piloto habitual: <b style="color:#fff">${esc(v.pilotoHabitual || "—")}</b><br>${esc(info)}</p>` +
         `<div class="vc-f">${edita() ? `<button class="btn sm" data-ed="${v.id}">Editar</button>` : ""}${edita() && v.estado === "En ruta" ? `<button class="btn sm" data-rg="${v.id}">Marcar regreso</button>` : ""}</div></article>`;
     }).join("");
   }
 
   function form(id) {
-    const v = id ? { ...getVehiculo(id) } : { nombre: "", placa: "", tipo: "Pick-up", capKg: "", capM3: "", pilotoHabitual: PILOTOS[0], estado: "Disponible" };
+    const v = id ? { ...getVehiculo(id) } : { nombre: "", placa: "", tipo: "Pickup", capKg: "", capM3: "", pilotoHabitual: PILOTOS[0], estado: "Disponible" };
     const ov = document.createElement("div"); ov.className = "overlay";
     const opt = (arr, sel) => arr.map((x) => `<option ${x === sel ? "selected" : ""}>${esc(x)}</option>`).join("");
     ov.innerHTML = `<div class="modal"><div class="modal-h"><h3>${id ? "Editar" : "Agregar"} vehículo</h3><button class="btn sm icon ghost" data-x>✕</button></div><div class="modal-b"><div class="frm">` +
@@ -83,6 +81,6 @@ require_once __DIR__ . '/includes/header.php';
     });
     render();
   }
-  if (s && !can("log.flota.ver")) location.replace("logistica"); else if (s) iniciar(s);
+  if (s && !can("lg.flota.ver")) location.replace("logistica"); else if (s) iniciar(s);
   </script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -1,13 +1,11 @@
 <?php
 $pageTitle = 'Planificación de despacho';
-$pageCss   = ['css/logistica.css'];
-$pageLibs  = ['js/logistica.js'];
 $pageStyles = <<<'CSS'
 
   .board { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 20px; align-items: start; }
   .pane { position: sticky; top: 78px; max-height: calc(100vh - 96px); display: flex; flex-direction: column; min-width: 0; }
   .pane-scroll { overflow-y: auto; flex: 1; min-height: 0; }
-  .pane .panel-h .sub b { color: #0f172a; }
+  .pane .panel-h .sub b { color: #fff; }
 
   /* ----- Pedidos por asignar ----- */
   .tools { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
@@ -16,36 +14,36 @@ $pageStyles = <<<'CSS'
   .tools select.inp { width: auto; height: 38px; }
   .tools .inp { height: 38px; }
   .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill { --c: #64748b; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: #f1f5f9; border: 1px solid var(--border); }
-  .pill:hover { color: #0f172a; background: #e2e8f0; }
-  .pill.on { color: #0f172a; background: color-mix(in srgb, var(--c) 15%, #ffffff); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
-  .selbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: rgba(249,115,22,.12); border-bottom: 1px solid rgba(249,115,22,.35); font-size: 14px; }
-  .selbar b { color: #0f172a; } .selbar .sp { margin-left: auto; display: flex; gap: 8px; }
+  .pill { --c: #94a3b8; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+  .pill:hover { color: #fff; background: rgba(255,255,255,.1); }
+  .pill.on { color: #fff; background: color-mix(in srgb, var(--c) 22%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); }
+  .selbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: rgba(249,115,22,.14); border-bottom: 1px solid rgba(249,115,22,.4); font-size: 14px; }
+  .selbar b { color: #fff; } .selbar .sp { margin-left: auto; display: flex; gap: 8px; }
 
-  .pi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: grab; transition: background .15s, opacity .15s; }
-  .pi:hover { background: #f8fafc; }
+  .pi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.06); cursor: grab; transition: background .15s, opacity .15s; }
+  .pi:hover { background: rgba(255,255,255,.045); }
   .pi.drag { opacity: .45; cursor: grabbing; }
   .pi input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--orange); cursor: pointer; }
   .pi-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; }
-  .pi-cli { color: #334155; font-size: 14px; margin-top: 2px; }
+  .pi-cli { color: #dbe5fb; font-size: 14px; margin-top: 2px; }
   .pi-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .pi-meta b { color: #0f172a; font-weight: 600; }
+  .pi-meta b { color: #fff; font-weight: 600; }
   .pool-empty { padding: 44px 20px; text-align: center; color: var(--muted); }
-  .pool-empty h3 { margin: 0 0 6px; color: #0f172a; }
+  .pool-empty h3 { margin: 0 0 6px; color: #fff; }
 
   /* ----- Vehículos ----- */
   .fleet { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-  .vc { position: relative; border: 1px solid var(--border); border-radius: 18px; padding: 16px; background: #ffffff; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s, box-shadow .2s, background .2s, transform .2s; }
+  .vc { position: relative; border: 1px solid var(--border); border-radius: 18px; padding: 16px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 14px; transition: border-color .2s, box-shadow .2s, background .2s, transform .2s; }
   .vc.off { opacity: .6; padding: 12px 14px; flex-direction: row; align-items: center; gap: 12px; }
   .vc-h { display: flex; align-items: center; gap: 12px; }
   .vc-t { min-width: 0; flex: 1; } .vc-t b { display: block; font-size: 15.5px; } .vc-t span { color: var(--muted); font-size: 12.5px; }
   .vc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .vc-drop { text-align: center; padding: 12px; border: 1.5px dashed var(--border-2); border-radius: 12px; color: var(--faint); font-size: 13px; }
   .chips { display: flex; flex-direction: column; gap: 6px; }
-  .ochip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; }
+  .ochip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px 7px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--border); font-size: 13px; }
   .ochip b { font-variant-numeric: tabular-nums; } .ochip span { color: var(--muted); }
   .ochip button { width: 26px; height: 26px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; }
-  .ochip button:hover { background: #fee2e2; color: #b91c1c; }
+  .ochip button:hover { background: rgba(239,91,102,.25); color: #fff; }
   .vc-f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .vc-f select.inp { flex: 1 1 150px; height: 34px; font-size: 13.5px; padding: 0 8px; }
 
@@ -62,8 +60,8 @@ $pageStyles = <<<'CSS'
   .fleet.dragging .vc[data-fit] .vc-h .badge.est { display: none; }
 
   .modal.wide { max-width: 640px; }
-  .opt { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; margin-bottom: 10px; text-align: left; border-radius: 14px; border: 1px solid var(--border-2); background: #ffffff; color: #0f172a; cursor: pointer; }
-  .opt:hover:not(:disabled) { background: #f8fafc; border-color: var(--orange); }
+  .opt { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; margin-bottom: 10px; text-align: left; border-radius: 14px; border: 1px solid var(--border-2); background: rgba(255,255,255,.05); cursor: pointer; }
+  .opt:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: var(--orange); }
   .opt:disabled { opacity: .5; cursor: not-allowed; }
   .opt .t { flex: 1; min-width: 0; } .opt .t b { display: block; } .opt .t span { color: var(--muted); font-size: 13px; }
 
@@ -152,7 +150,7 @@ require_once __DIR__ . '/includes/header.php';
 
   function renderPills() {
     const todos = pedidosPorAsignar();
-    const def = [["todos", "Todos", todos.length, "#64748b"], ["urgentes", "Urgentes", todos.filter((p) => p.prioridad === "Urgente").length, "#ef5b66"],
+    const def = [["todos", "Todos", todos.length, "#e8eefc"], ["urgentes", "Urgentes", todos.filter((p) => p.prioridad === "Urgente").length, "#ef5b66"],
       ["vencidos", "Fuera de plazo", todos.filter((p) => msRestantes(p) < 0).length, "#f4b63d"]];
     document.getElementById("pills").innerHTML = def.map(([k, t, n, c]) => `<button type="button" class="pill ${filtro.modo === k ? "on" : ""}" data-modo="${k}" style="--c:${c}">${t} <b>${n}</b></button>`).join("");
   }
@@ -161,7 +159,7 @@ require_once __DIR__ . '/includes/header.php';
     const l = listaPool();
     for (const id of [...sel]) if (!l.some((p) => p.id === id) && !pedidosPorAsignar().some((p) => p.id === id)) sel.delete(id);
     document.getElementById("pool-sub").innerHTML = `<b>${l.length}</b> pedidos`;
-    const puede = can("log.plan.asignar");
+    const puede = can("lg.rutas.asignar");
     const box = document.getElementById("pool");
     const sc = box.scrollTop;
     box.innerHTML = l.length ? l.map((p) => {
@@ -192,13 +190,13 @@ require_once __DIR__ . '/includes/header.php';
     const vs = [...getVehiculos()].sort((a, b) => orden_[a.estado] - orden_[b.estado] || a.nombre.localeCompare(b.nombre));
     const box = document.getElementById("fleet");
     const sc = box.parentElement.scrollTop;
-    const puedeAsig = can("log.plan.asignar"), puedeDesp = can("log.rutas.despachar"), puedeCanc = can("log.rutas.crear");
+    const puedeAsig = can("lg.rutas.asignar"), puedeDesp = can("lg.rutas.despachar"), puedeCanc = can("lg.rutas.cancelar");
     box.innerHTML = vs.map((v) => {
       const ico = `<div class="vico" style="--c:${TIPOS_VEHICULO[v.tipo] || "#22b8cf"}">${ICONO_CAMION}</div>`;
       if (v.estado !== "Disponible") {
         return `<article class="vc off" data-off="1">${ico}<div class="vc-t"><b>${esc(v.nombre)}</b><span>${esc(v.placa)} · ${esc(v.tipo)} · ${fmtKg(v.capKg)}</span></div>` +
           `<span class="badge" style="--c:${ESTADOS_VEHICULO[v.estado]}">${esc(v.estado)}</span>` +
-          (v.estado === "En ruta" && can("log.flota.gestionar") ? `<button class="btn sm" type="button" data-act="regreso" data-v="${v.id}">Marcar regreso</button>` : "") + "</article>";
+          (v.estado === "En ruta" && can("lg.flota.editar") ? `<button class="btn sm" type="button" data-act="regreso" data-v="${v.id}">Marcar regreso</button>` : "") + "</article>";
       }
       const ruta = rutaPlanificada(v.id);
       const u = ruta ? cargaRuta(ruta) : { kg: 0, m3: 0 };
@@ -258,7 +256,7 @@ require_once __DIR__ . '/includes/header.php';
     }).join("");
     ov.innerHTML = '<div class="modal wide" role="dialog" aria-modal="true"><div class="modal-h"><h3>' +
       (ped.length === 1 ? `Asignar ${esc(ped[0].id)}` : `Asignar ${ped.length} pedidos`) + '</h3><button class="btn sm icon ghost" type="button" data-x>✕</button></div>' +
-      `<div class="modal-b"><p class="muted" style="margin-top:0">Carga a asignar: <b style="color:#0f172a">${fmtKg(total.kg)}</b> · <b style="color:#0f172a">${fmtM3(total.m3)}</b>. Elige el vehículo:</p>${filas}</div></div>`;
+      `<div class="modal-b"><p class="muted" style="margin-top:0">Carga a asignar: <b style="color:#fff">${fmtKg(total.kg)}</b> · <b style="color:#fff">${fmtM3(total.m3)}</b>. Elige el vehículo:</p>${filas}</div></div>`;
     document.body.appendChild(ov);
     ov.addEventListener("click", (e) => {
       if (e.target === ov || e.target.closest("[data-x]")) { ov.remove(); return; }
@@ -293,7 +291,7 @@ require_once __DIR__ . '/includes/header.php';
       else if (a === "quitar") { const r = quitarPedido(b.dataset.r, b.dataset.p); if (r.ok) toast(`${b.dataset.p} quitado de la ruta`, "ok"); else toast(r.error, "bad"); renderTodo(); }
       else if (a === "despachar") {
         const ruta = getRuta(b.dataset.r), v = getVehiculo(ruta.vehiculoId), c = cargaRuta(ruta);
-        if (await confirmar("Despachar ruta", `Se despachará ${ruta.id} en ${v.nombre} con piloto ${ruta.piloto}: ${ruta.pedidos.length} pedido${ruta.pedidos.length === 1 ? "" : "s"}, ${fmtKg(c.kg)} y ${fmtM3(c.m3)}. Los pedidos pasarán a «En ruta».`, "Despachar")) {
+        if (await confirmar("Despachar ruta", `Se despachará ${ruta.id} en ${v.nombre} con piloto ${ruta.piloto}: ${ruta.pedidos.length} pedido${ruta.pedidos.length === 1 ? "" : "s"}, ${fmtKg(c.kg)} y ${fmtM3(c.m3)}. Los pedidos pasarán a «Enviado».`, "Despachar")) {
           const r = despacharRuta(ruta.id, s.name);
           toast(r.ok ? `Ruta ${ruta.id} despachada. Pedidos enviados.` : r.error, r.ok ? "ok" : "bad"); renderTodo();
         }
@@ -358,13 +356,13 @@ require_once __DIR__ . '/includes/header.php';
     pintarShell(s, [{ t: "Inicio", href: "inicio" }, { t: "Logística", href: "logistica" }, { t: "Planificación de despacho" }]);
     document.title = `${APP.empresa} | ${APP.producto} · Planificación de despacho`;
     if (document.getElementById("year")) document.getElementById("year").textContent = new Date().getFullYear();
-    document.getElementById("btn-sugerir").hidden = !can("log.plan.asignar");
+    document.getElementById("btn-sugerir").hidden = !can("lg.rutas.asignar");
     document.getElementById("f-depto").innerHTML = '<option value="">Todos los departamentos</option>' + Object.keys(UBICACIONES).map((d) => `<option>${esc(d)}</option>`).join("");
     ligar();
     renderTodo();
   }
 
-  if (s && !can("log.plan.ver")) window.location.replace("logistica");
+  if (s && !can("lg.rutas.ver")) window.location.replace("logistica");
   else if (s) iniciar(s);
   </script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -1,0 +1,74 @@
+# ==============================================================================
+# REGLAS DE ALERTA — SEMÁFOROS DE ENDPOINTS Y SERVICIOS (Tech Store · Grupo #3)
+# Métricas techstore_* publicadas por portal-web (api.php?action=prometheus)
+# ==============================================================================
+
+groups:
+  - name: techstore_endpoints_semaforos
+    interval: 15s
+    rules:
+      # ROJO: el endpoint o servicio está caído, devuelve error o supera el límite crítico
+      - alert: EndpointFueraDeServicio
+        expr: techstore_endpoint_semaforo{grupo!="trafico"} == 2
+        for: 30s
+        labels:
+          severity: critical
+          semaforo: ROJO
+        annotations:
+          summary: "Endpoint en ROJO: {{ $labels.nombre }}"
+          description: "{{ $labels.nombre }} ({{ $labels.endpoint }}) está fuera de umbral crítico (caído, con error o respuesta inválida)."
+
+      # ÁMBAR sostenido: lentitud o degradación que requiere seguimiento
+      - alert: EndpointDegradado
+        expr: techstore_endpoint_semaforo{grupo!="trafico"} == 1
+        for: 1m
+        labels:
+          severity: warning
+          semaforo: AMARILLO
+        annotations:
+          summary: "Endpoint en ÁMBAR: {{ $labels.nombre }}"
+          description: "{{ $labels.nombre }} ({{ $labels.endpoint }}) responde lento o degradado."
+
+      # Tráfico real: errores 5xx
+      - alert: TasaErroresHTTP5xxAlta
+        expr: techstore_http_error_rate_5m_percent >= 5
+        for: 1m
+        labels:
+          severity: critical
+          semaforo: ROJO
+        annotations:
+          summary: "Más de 5 % de respuestas HTTP 5xx"
+          description: "El portal devuelve errores del servidor en {{ $value }} % de las solicitudes de los últimos 5 minutos."
+
+      # Tráfico real: latencia P95
+      - alert: LatenciaP95Alta
+        expr: techstore_http_latency_p95_ms_5m >= 5000
+        for: 1m
+        labels:
+          severity: warning
+          semaforo: AMARILLO
+        annotations:
+          summary: "Latencia P95 superior a 5 segundos"
+          description: "El 5 % de las peticiones más lentas tarda {{ $value }} ms o más."
+
+      # Seguridad: intentos de acceso fallidos
+      - alert: LoginsFallidosElevados
+        expr: techstore_login_fallidos_15m >= 10
+        for: 15s
+        labels:
+          severity: warning
+          semaforo: AMARILLO
+        annotations:
+          summary: "10 o más intentos de login fallidos en 15 minutos"
+          description: "Posible fuerza bruta o fricción de acceso: {{ $value }} intentos fallidos."
+
+      # El propio monitor dejó de reportar
+      - alert: MonitorDeEndpointsSinDatos
+        expr: absent(techstore_semaforo_global)
+        for: 1m
+        labels:
+          severity: critical
+          semaforo: ROJO
+        annotations:
+          summary: "El monitor de endpoints no reporta datos"
+          description: "Prometheus no recibe techstore_semaforo_global desde portal-web."

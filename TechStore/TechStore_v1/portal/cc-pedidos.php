@@ -1,19 +1,18 @@
 <?php
 $pageTitle = 'Lista de pedidos';
-$pageLibs = ['js/xlsx-mini.js'];
 $pageStyles = <<<'CSS'
 
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
   .pill {
-    --c: #64748b;
+    --c: #94a3b8;
     display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; cursor: pointer;
-    background: #f1f5f9; border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; color: var(--muted);
+    background: rgba(255,255,255,.05); border: 1px solid var(--border); font-size: 13.5px; font-weight: 600; color: var(--muted);
     transition: background .15s, border-color .15s, color .15s;
   }
-  .pill:hover { background: #e2e8f0; color: #0f172a; }
+  .pill:hover { background: rgba(255,255,255,.1); color: #fff; }
   .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .pill b { color: #0f172a; font-variant-numeric: tabular-nums; }
-  .pill.on { background: color-mix(in srgb, var(--c) 15%, #ffffff); border-color: color-mix(in srgb, var(--c) 55%, transparent); color: #0f172a; }
+  .pill b { color: #fff; font-variant-numeric: tabular-nums; }
+  .pill.on { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); color: #fff; }
 
   .filters { margin-bottom: 18px; }
   .filters .row1 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 14px; }
@@ -24,18 +23,18 @@ $pageStyles = <<<'CSS'
   .dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--orange); color: #fff; font-size: 11px; font-weight: 800; }
 
   .resumen { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13.5px; }
-  .resumen b { color: #0f172a; }
+  .resumen b { color: #fff; }
 
   .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; }
   .pager .pgs { display: flex; gap: 6px; align-items: center; }
-  .pager .pg { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border); background: #ffffff; color: #334155; cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .pager .pg:hover:not([disabled]) { background: #f1f5f9; }
+  .pager .pg { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,.05); cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pager .pg:hover:not([disabled]) { background: rgba(255,255,255,.12); }
   .pager .pg.on { background: linear-gradient(180deg, var(--orange-2), #ea580c); border-color: transparent; color: #fff; }
   .pager .pg[disabled] { opacity: .4; cursor: not-allowed; }
   .pager select.inp { width: auto; height: 34px; padding: 0 10px; }
 
   .empty { padding: 56px 20px; text-align: center; color: var(--muted); }
-  .empty h3 { margin: 0 0 6px; color: #0f172a; font-size: 18px; }
+  .empty h3 { margin: 0 0 6px; color: #fff; font-size: 18px; }
   tr.nuevo td { animation: glow 2.4s ease 1; }
   @keyframes glow { 0%, 60% { background: rgba(249,115,22,.22); } 100% { background: transparent; } }
   .reset { margin-top: 18px; text-align: center; }
@@ -140,7 +139,6 @@ require_once __DIR__ . '/includes/header.php';
 
     document.getElementById("btn-export").hidden = !can("cc.pedidos.exportar");
     document.getElementById("btn-nuevo").hidden = !can("cc.pedidos.crear");
-    document.getElementById("btn-reset").hidden = !can("admin.sistema.reset");
 
     // Opciones de los filtros
     const opts = (id, lista, todos) => {
@@ -169,8 +167,8 @@ require_once __DIR__ . '/includes/header.php';
     document.getElementById("btn-clear").addEventListener("click", limpiar);
     document.getElementById("btn-export").addEventListener("click", exportar);
     document.getElementById("btn-reset").addEventListener("click", async () => {
-      if (await confirmar("Restablecer datos de demostración", "Se restablecerán pedidos, clientes, rutas, stock y metas a su estado inicial tanto en el navegador como en MySQL.", "Restablecer", true)) {
-        await resetDatosDemo(); window.location.href = "cc-pedidos";
+      if (await confirmar("Restablecer datos de demostración", "Se borrarán los pedidos y clientes creados o editados en este navegador y se volverán a generar los de ejemplo.", "Restablecer", true)) {
+        resetDemo(); window.location.href = "cc-pedidos";
       }
     });
 
@@ -233,7 +231,7 @@ require_once __DIR__ . '/includes/header.php';
   function render() {
     // Píldoras de estado (cuentan con todos los filtros salvo el de estado)
     const base = getPedidos().filter((p) => coincide(p, true));
-    const pills = [`<button class="pill ${F.estado === "" ? "on" : ""}" data-e="" style="--c:#64748b"><i></i>Todos <b>${base.length}</b></button>`]
+    const pills = [`<button class="pill ${F.estado === "" ? "on" : ""}" data-e="" style="--c:#e8eefc"><i></i>Todos <b>${base.length}</b></button>`]
       .concat(Object.entries(ESTADOS).map(([e, v]) =>
         `<button class="pill ${F.estado === e ? "on" : ""}" data-e="${esc(e)}" style="--c:${v.color}"><i></i>${esc(e)} <b>${base.filter((p) => p.estado === e).length}</b></button>`));
     const pe = document.getElementById("pills");

@@ -1,7 +1,7 @@
 <?php
 $pageTitle = 'Ventas';
 $pageCss = ['css/comercial.css'];
-$pageLibs = ['js/logistica.js', 'js/comercial.js', 'js/xlsx-mini.js'];
+$pageLibs = ['js/comercial.js'];
 require_once __DIR__ . '/includes/header.php';
 ?>
   <main class="wrap">
@@ -43,7 +43,7 @@ require_once __DIR__ . '/includes/header.php';
     const top = (arr, n) => arr.slice(0, n);
     $("g1").innerHTML = card("Por canal", "Q", barrasH(agrupar(V, (p) => p.canal, mon), { fmt: fmtQ })) +
       card("Por forma de pago", "Q", donut(agrupar(V, (p) => p.pago, mon), { fmt: fmtQ, centro: fmtCorto(tot(V)) })) +
-      card("Por categoría de producto", "Q con IVA", barrasH(Object.entries(cat).map(([k, v]) => ({ k, v, color: CATEGORIAS[k]?.color || COL_CAT[0] })).sort((a, b) => b.v - a.v), { fmt: fmtQ })) +
+      card("Por categoría de producto", "Q con IVA", barrasH(Object.entries(cat).map(([k, v]) => ({ k, v, color: CATEGORIAS[k].color })).sort((a, b) => b.v - a.v), { fmt: fmtQ })) +
       card("Por departamento de entrega", "Q", barrasH(top(agrupar(V, (p) => p.entrega.departamento, mon), 8), { fmt: fmtQ, color: COL_CAT[1] }));
     const prodArr = Object.values(prod).sort((a, b) => b.v - a.v).slice(0, 8);
     const cli = agrupar(V, (p) => p.cliente.nombre, mon).slice(0, 8);
@@ -52,12 +52,12 @@ require_once __DIR__ . '/includes/header.php';
       card("Por agente de Contact Center", "Q", barrasH(agrupar(V, (p) => p.creadoPor, mon).map((x) => ({ ...x, sub: x.n + " pedidos" })), { fmt: fmtQ, color: COL_CAT[2] })) +
       card("Tipo de cliente y prioridad", "pedidos", donut(agrupar(V, (p) => p.cliente.tipo, () => 1), { centro: V.length, sub: "pedidos" }) + '<div style="height:16px"></div>' + donut(agrupar(V, (p) => p.prioridad, () => 1), { centro: V.filter((p) => p.prioridad === "Urgente").length, sub: "urgentes" }));
   }
-  const xl = $("b-xl"); xl.hidden = !can("cm.exportar");
+  const xl = $("b-xl"); xl.hidden = !can("com.ventas.exportar");
   xl.onclick = () => descargarXlsx("ventas.xlsx", "Ventas", [{ titulo: "Pedido", ancho: 14 }, { titulo: "Fecha", ancho: 18, tipo: "fecha" }, { titulo: "Cliente", ancho: 30 }, { titulo: "Canal", ancho: 12 }, { titulo: "Pago", ancho: 24 }, { titulo: "Departamento", ancho: 16 }, { titulo: "Agente", ancho: 22 }, { titulo: "Estado", ancho: 20 }, { titulo: "Total (Q)", ancho: 14, tipo: "moneda" }],
     V.map((p) => [p.id, p.fecha, p.cliente.nombre, p.canal, p.pago, p.entrega.departamento, p.creadoPor, p.estado, p.totales.total]));
 
-  if (s && !can("cm.ventas.ver")) location.replace("comercial"); else if (s) {
-    pintarShell(s, crumbs("Ventas")); if ($("year")) $("year").textContent = new Date().getFullYear(); activarTips();
+  if (s && !can("com.ventas.ver")) location.replace("comercial"); else if (s) {
+    pintarShell(s, crumbs("Ventas")); $("year").textContent = new Date().getFullYear(); activarTips();
     barraFiltros("fb", pintar); pintar(getFiltro());
   }
   </script>

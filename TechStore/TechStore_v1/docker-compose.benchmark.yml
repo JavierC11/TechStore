@@ -11,7 +11,7 @@
 services:
   avalanche:
     image: quay.io/prometheuscommunity/avalanche:main
-    container_name: techstore-avalanche
+    container_name: avalanche
     command:
       - --metric-count=100
       - --series-count=100
@@ -20,6 +20,5 @@ services:
     ports:
       - "9001:9001"
     networks:
-      observability-net:
-        aliases:
-          - avalanche
+      - observability-net
+

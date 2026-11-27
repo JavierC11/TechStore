@@ -16,16 +16,6 @@ require_once __DIR__ . '/includes/header.php';
     if (ses) {
       pintarTienda("tienda");
       if (!getCarrito().length) location.replace("t-carrito");
-      const checkoutRef = "CHK-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-      let pedidoEnviado = false;
-      if (getCarrito().length && typeof pulsoTrack === "function") {
-        pulsoTrack("checkout_iniciado", { canal: "Tienda web", ref_id: checkoutRef, valido: 1, once: true, detalle: "Inicio checkout web" });
-      }
-      window.addEventListener("pagehide", () => {
-        if (!pedidoEnviado && getCarrito().length && typeof pulsoTrack === "function") {
-          pulsoTrack("checkout_abandono", { canal: "Tienda web", ref_id: checkoutRef, valido: 0, once: true, beacon: true, detalle: "Abandono checkout web" });
-        }
-      });
       const cli = getCliente(ses.clienteId), E = { ...{ contacto: cli.nombre, telefono: cli.telefono, departamento: "", municipio: "", zona: "", direccion: "", referencia: "" }, ...(cli.entrega || {}) };
       const F = { ...{ nombre: cli.nombre, nit: cli.nit, direccion: "", email: cli.email }, ...(cli.facturacion || {}) };
       const maniana = new Date(Date.now() + 86400000), pagos = PAGOS.filter((p) => cli.tipo === "Empresa" || p !== "Crédito empresarial");
@@ -45,7 +35,7 @@ require_once __DIR__ . '/includes/header.php';
       const t = totalesCarrito();
       $("res").innerHTML = itemsCarrito().map((i) => `<div class="sum-r"><span>${i.cantidad} × ${esc(i.nombre)}</span><b>${fmtQ(totalLinea(i).conIva)}</b></div>`).join("") +
         `<div class="sum-r"><span>Envío</span><b>${t.gratis ? "Gratis" : fmtQ(conIva(t.envio))}</b></div><div class="sum-t"><span>Total (IVA incl.)</span><span>${fmtQ(t.total)}</span></div>` +
-        '<p class="muted" style="font-size:13px;margin:12px 0">Tu pedido quedará <b style="color:#0f172a">en revisión</b>: nuestro equipo lo validará y te confirmará.</p><button class="btn primary" id="go" style="width:100%">Realizar pedido</button><div class="err-f" id="er-go" style="margin-top:8px"></div>';
+        '<p class="muted" style="font-size:13px;margin:12px 0">Tu pedido quedará <b style="color:#fff">en revisión</b>: nuestro equipo lo validará y te confirmará.</p><button class="btn primary" id="go" style="width:100%">Realizar pedido</button><div class="err-f" id="er-go" style="margin-top:8px"></div>';
       $("e-d").addEventListener("change", (e) => { $("e-m").innerHTML = mun(e.target.value, ""); });
       $("f-igual").addEventListener("change", (e) => { $("f-dirw").hidden = e.target.checked; });
       $("go").addEventListener("click", () => {
@@ -59,22 +49,11 @@ require_once __DIR__ . '/includes/header.php';
         if (v("f-n").length < 3) n += bad("f-n", "Nombre para la factura."); if (!v("f-nit")) n += bad("f-nit", "Escribe tu NIT o CF.");
         const igual = $("f-igual").checked; if (!igual && v("f-dir").length < 5) n += bad("f-dir", "Dirección de facturación.");
         if (!v("d-f") || v("d-f") < fechaInput(maniana)) n += bad("d-f", "Elige una fecha desde mañana.");
-        if (n) {
-          if (typeof pulsoTrack === "function") {
-            pulsoTrack("validacion_error", { canal: "Tienda web", ref_id: checkoutRef, valido: 0, detalle: "Error validación checkout" });
-          }
-          $("er-go").textContent = "Revisa los campos marcados."; return;
-        }
+        if (n) { $("er-go").textContent = "Revisa los campos marcados."; return; }
         const ent = { contacto: v("e-c"), telefono: fmtTel(v("e-t")), departamento: v("e-d"), municipio: v("e-m"), zona: v("e-z"), direccion: v("e-dir"), referencia: v("e-r") };
         const dirF = igual ? `${ent.direccion}${ent.zona ? ", zona " + ent.zona : ""}, ${ent.municipio}, ${ent.departamento}` : v("f-dir");
-        const r = crearPedidoWeb({ entrega: ent, facturacion: { nombre: v("f-n"), nit: v("f-nit").toUpperCase(), direccion: dirF, email: cli.email }, pago: document.querySelector("[name=pago]:checked").value, franja: $("d-h").value, fechaEntrega: v("d-f"), obs: v("d-o"), checkoutRefId: checkoutRef });
-        if (!r.ok) {
-          if (typeof pulsoTrack === "function") {
-            pulsoTrack("stock_fallo", { canal: "Tienda web", ref_id: checkoutRef, valido: 0, detalle: r.error });
-          }
-          $("er-go").textContent = r.error; return;
-        }
-        pedidoEnviado = true;
+        const r = crearPedidoWeb({ entrega: ent, facturacion: { nombre: v("f-n"), nit: v("f-nit").toUpperCase(), direccion: dirF, email: cli.email }, pago: document.querySelector("[name=pago]:checked").value, franja: $("d-h").value, fechaEntrega: v("d-f"), obs: v("d-o") });
+        if (!r.ok) { $("er-go").textContent = r.error; return; }
         location.href = "t-pedidos?id=" + encodeURIComponent(r.pedido.id) + "&nuevo=1";
       });
     }

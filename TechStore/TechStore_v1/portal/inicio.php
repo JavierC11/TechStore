@@ -70,6 +70,17 @@ $pageStyles     = <<<'CSS'
   .card-foot span:last-child { transition: transform .15s; }
   .card.locked { opacity: .65; filter: grayscale(.3); cursor: not-allowed; background: #f8fafc; }
   .card.locked .card-foot { color: #64748b; font-weight: 500; }
+  .sem-mini-banner { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; padding:16px 22px; margin-bottom:24px; background:linear-gradient(90deg,#f0fdfa 0%,#ffffff 65%); border:1px solid #5eead4; border-radius:14px; box-shadow:0 2px 10px rgba(15,23,42,.04); }
+  .sem-mini-left { display:flex; align-items:center; gap:16px; }
+  .sem-mini-light { width:38px; padding:6px 0; border-radius:11px; background:#23262b; border:2px solid #363a42; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .sem-mini-light span { width:18px; height:18px; border-radius:50%; background:#3b3f47; }
+  .sem-mini-light span.r.on { background:#ef233c; box-shadow:0 0 10px 2px rgba(239,35,60,.65); }
+  .sem-mini-light span.a.on { background:#ff9f1c; box-shadow:0 0 10px 2px rgba(255,159,28,.6); }
+  .sem-mini-light span.g.on { background:#52b718; box-shadow:0 0 10px 2px rgba(82,183,24,.55); }
+  .sem-mini-stats { display:flex; gap:14px; flex-wrap:wrap; align-items:center; font-size:13px; color:#334155; }
+  .sem-mini-chip { padding:5px 12px; border-radius:999px; font-weight:700; font-size:12px; background:#f1f5f9; color:#0f172a; }
+  .sem-mini-cta { display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:10px; background:#0f1f3d; color:#ffffff; text-decoration:none; font-size:13px; font-weight:700; transition:background .15s; }
+  .sem-mini-cta:hover { background:#1b3263; }
   @media (max-width: 680px) { .who .name { display: none; } .summary { width: 100%; } .stat { flex: 1; } }
 CSS;
 require_once __DIR__ . '/includes/header.php';
@@ -90,6 +101,22 @@ require_once __DIR__ . '/includes/header.php';
           <div class="num" id="stat-time">--:--</div>
           <div class="lbl">Ingreso de sesión</div>
         </div>
+      </div>
+    </section>
+
+    <section class="sem-mini-banner" id="sem-mini" style="display:none">
+      <div class="sem-mini-left">
+        <div class="sem-mini-light" id="sem-mini-light"><span class="r"></span><span class="a"></span><span class="g on"></span></div>
+        <div>
+          <div style="font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#0d9488">Indicadores críticos en vivo</div>
+          <div style="font-size:16px;font-weight:800;color:#0f172a" id="sem-mini-title">Semáforo de endpoints y servicios</div>
+          <div style="font-size:12.5px;color:#64748b" id="sem-mini-sub">Verificando endpoints del sitio, MySQL, Prometheus y Grafana…</div>
+        </div>
+      </div>
+      <div class="sem-mini-stats" id="sem-mini-chips"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="sem-mini-cta" style="background:#2563eb" href="admin#bench-panel">⚡ Test / Benchmark →</a>
+        <a class="sem-mini-cta" href="admin#sem-panel">Ver semáforos →</a>
       </div>
     </section>
 
@@ -116,7 +143,7 @@ require_once __DIR__ . '/includes/header.php';
       admin: {
         accent: "#f97316",
         icon: '<svg viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5.5-3.8 10.7-8 12-4.2-1.3-8-6.5-8-12V6l8-4z"/><path d="M9 12l2 2 4-4"/></svg>',
-        tasks: ["Catálogo de productos y fotos en MySQL", "Personalización de página, usuarios y roles"],
+        tasks: ["Semáforos en vivo de endpoints, Prometheus y Grafana", "Catálogo de productos, página, usuarios y roles"],
       },
       contact_center: {
         accent: "#38bdf8",
@@ -201,6 +228,27 @@ require_once __DIR__ . '/includes/header.php';
           `</div>`;
         grid.appendChild(el);
       });
+
+      if (s.modules.includes("admin")) {
+        const box = document.getElementById("sem-mini");
+        box.style.display = "flex";
+        fetch("api.php?action=health", { cache: "no-store" })
+          .then((r) => r.json())
+          .then((d) => {
+            if (!d || !d.resumen) return;
+            const n = d.global.nivel;
+            document.getElementById("sem-mini-light").innerHTML =
+              `<span class="r${n === 2 ? " on" : ""}"></span><span class="a${n === 1 ? " on" : ""}"></span><span class="g${n === 0 ? " on" : ""}"></span>`;
+            document.getElementById("sem-mini-title").textContent = `Semáforo global: ${d.global.texto}`;
+            document.getElementById("sem-mini-sub").textContent =
+              `${d.resumen.verdes} de ${d.resumen.total} indicadores en verde · latencia promedio ${Math.round(d.resumen.latencia_prom_ms)} ms`;
+            document.getElementById("sem-mini-chips").innerHTML =
+              `<span class="sem-mini-chip" style="background:#e3f5dc;color:#276717">● ${d.resumen.verdes} Verde</span>` +
+              `<span class="sem-mini-chip" style="background:#fef0d6;color:#975a06">● ${d.resumen.ambar} Ámbar</span>` +
+              `<span class="sem-mini-chip" style="background:#fde2e6;color:#a61b2b">● ${d.resumen.rojos} Rojo</span>`;
+          })
+          .catch(() => {});
+      }
     }
   </script>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

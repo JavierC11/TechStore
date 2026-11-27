@@ -1,56 +1,40 @@
 /* =========================================================
-   DigyFenix | Pulso — Logística y Bodega
-   Flota, rutas, reglas de capacidad, picking, despacho y entregas.
-   Requiere session.js y data.js (almacenamiento MySQL/LS y utilidades).
+   DigyFenix | Pulso — Logística (PROTOTIPO)
+   Flota, rutas, reglas de capacidad y acciones de despacho.
+   Requiere data.js (almacenamiento y utilidades).
 
    Regla central: una ruta NO puede superar la capacidad del
    vehículo ni en peso (kg) ni en volumen (m³).
    ========================================================= */
 
-const PLAZO_DESPACHO_H = 8;   // Compromiso operativo (K09): despachar dentro de 8 h de la creación/aprobación
+const PLAZO_DESPACHO_H = 8;   // compromiso operativo del Avance 1 (K07): despachar dentro de 8 h de la creación
 
-/* Pedidos listos en cola de despacho para asignar a una ruta */
-const ESTADOS_ASIGNABLES = ["Pendiente de despacho"];
+/* Pedidos que Logística puede asignar a una ruta.
+   Cuando exista el módulo de Bodega, normalmente se limitará a "En empaque". */
+const ESTADOS_ASIGNABLES = ["Pendiente de despacho", "En liquidación", "En empaque"];
 
-const PILOTOS = [
-  "Ramiro Ajanel",
-  "Selvin Orozco",
-  "Baudilio Pérez",
-  "Cristian Gómez",
-  "Kevin Xol",
-  "Édgar Tucubal",
-];
-
-const TIPOS_VEHICULO = {
-  "Panel":          "#8b7cf6",
-  "Camión 3.5 t":   "#16a34a",
-  "Pick-up":        "#0284c7",
-  "Motocicleta":    "#d97706",
-  "Moto":           "#d97706",
-  "Pickup":         "#0284c7",
-  "Camión liviano": "#16a34a",
-  "Camión mediano": "#ea580c",
+/* Peso (kg) y volumen (m³) por unidad de cada producto */
+const DIMENSIONES = {
+  "ELE-001": [0.35, 0.002], "ELE-002": [0.25, 0.001], "ELE-003": [0.50, 0.0015], "ELE-004": [0.20, 0.001],
+  "ELE-005": [1.10, 0.006], "ELE-006": [0.30, 0.002], "ELE-007": [1.20, 0.008],
+  "HOG-001": [1.00, 0.010], "HOG-002": [3.20, 0.025], "HOG-003": [3.80, 0.030], "HOG-004": [4.50, 0.030],
+  "HOG-005": [6.50, 0.120], "HOG-006": [1.50, 0.040],
+  "OFI-001": [14.0, 0.350], "OFI-002": [18.0, 0.250], "OFI-003": [2.50, 0.004], "OFI-004": [32.0, 0.550], "OFI-005": [0.40, 0.002],
+  "ACC-001": [0.90, 0.020], "ACC-002": [0.40, 0.008], "ACC-003": [0.15, 0.001], "ACC-004": [0.20, 0.002], "ACC-005": [0.15, 0.001],
 };
 
-const ESTADOS_VEHICULO = {
-  "Disponible":    "#16a34a",
-  "En ruta":       "#0284c7",
-  "Mantenimiento": "#dc2626",
-};
+const PILOTOS = ["Carlos Ramos", "Edwin Tzoc", "Jorge Alvarado", "Marvin Sicán", "Luis Cabrera"];
+const TIPOS_VEHICULO = { "Moto": "#f4b63d", "Pickup": "#22b8cf", "Panel": "#8b7cf6", "Camión liviano": "#2fc986", "Camión mediano": "#f97316" };
+const ESTADOS_VEHICULO = { "Disponible": "#2fc986", "En ruta": "#22b8cf", "Mantenimiento": "#ef5b66" };
+const ESTADOS_RUTA = { "Planificada": "#f4b63d", "Despachada": "#2fc986", "Cancelada": "#ef5b66" };
 
-const ESTADOS_RUTA = {
-  "Planificada": "#d97706",
-  "Despachada":  "#0284c7",
-  "Entregada":   "#16a34a",
-  "Cancelada":   "#dc2626",
-};
-
-/* Capacidades semilla coherentes con MySQL */
+/* Capacidades de DEMOSTRACIÓN (escaladas al catálogo de ejemplo). Se editan en la pantalla Flota. */
 const VEHICULOS_SEED = [
-  { id: "VEH-01", placa: "P-412JKL", tipo: "Panel",        marca: "Toyota Hiace 2025",  nombre: "Toyota Hiace 2025",  piloto: "Ramiro Ajanel",  pilotoHabitual: "Ramiro Ajanel",  tel: "5514-2201", capKg: 1200, capM3: 6.5, estado: "En ruta" },
-  { id: "VEH-02", placa: "C-893MNP", tipo: "Camión 3.5 t", marca: "Hino Serie 300",     nombre: "Hino Serie 300",     piloto: "Selvin Orozco",  pilotoHabitual: "Selvin Orozco",  tel: "5623-8910", capKg: 3500, capM3: 18.0, estado: "Disponible" },
-  { id: "VEH-03", placa: "P-204RST", tipo: "Pick-up",      marca: "Toyota Hilux 4x4",   nombre: "Toyota Hilux 4x4",   piloto: "Baudilio Pérez", pilotoHabitual: "Baudilio Pérez", tel: "4712-3309", capKg: 950,  capM3: 3.2, estado: "Disponible" },
-  { id: "VEH-04", placa: "C-118XYZ", tipo: "Panel",        marca: "Hyundai H1 Cargo",   nombre: "Hyundai H1 Cargo",   piloto: "Cristian Gómez", pilotoHabitual: "Cristian Gómez", tel: "5298-4412", capKg: 1100, capM3: 5.8, estado: "Disponible" },
+  { id: "VEH-01", nombre: "Moto de reparto",      tipo: "Moto",           placa: "M-452CHT", capKg: 10,  capM3: 0.06, pilotoHabitual: "Edwin Tzoc",     estado: "Disponible" },
+  { id: "VEH-02", nombre: "Pickup Toyota Hilux",  tipo: "Pickup",         placa: "P-318KDM", capKg: 60,  capM3: 0.6,  pilotoHabitual: "Carlos Ramos",   estado: "Disponible" },
+  { id: "VEH-03", nombre: "Panel Hyundai H100",   tipo: "Panel",          placa: "C-773BLT", capKg: 110, capM3: 1.5,  pilotoHabitual: "Jorge Alvarado", estado: "Disponible" },
+  { id: "VEH-04", nombre: "Camión Isuzu NKR",     tipo: "Camión liviano", placa: "C-912FQR", capKg: 250, capM3: 4,    pilotoHabitual: "Marvin Sicán",   estado: "En ruta" },
+  { id: "VEH-05", nombre: "Camión Hino 300",      tipo: "Camión mediano", placa: "C-455HMN", capKg: 500, capM3: 8,    pilotoHabitual: "Luis Cabrera",   estado: "Mantenimiento" },
 ];
 
 /* ---------- Utilidades ---------- */
@@ -63,110 +47,60 @@ const fmtM3 = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDig
 
 function cargaPedido(p) {
   let kg = 0, m3 = 0;
-  (p?.items || []).forEach((i) => {
-    const prod = PRODUCTOS.find((x) => x.sku === i.sku);
-    const uKg = Number(i.kg ?? prod?.kg ?? 1.0);
-    const uM3 = Number(i.m3 ?? prod?.m3 ?? 0.01);
-    const cant = Number(i.cantidad) || 0;
-    kg += uKg * cant;
-    m3 += uM3 * cant;
-  });
+  (p.items || []).forEach((i) => { const d = DIMENSIONES[i.sku] || [0, 0]; kg += d[0] * i.cantidad; m3 += d[1] * i.cantidad; });
   return { kg: r3(kg), m3: r3(m3) };
 }
 
-/* Plazo de despacho: 8 h desde creación o aprobación (K09 / K10) */
-function msRestantes(p) {
-  return new Date(p.fechaAprobacion || p.fecha).getTime() + PLAZO_DESPACHO_H * 3600000 - Date.now();
-}
+/* Plazo de despacho: 8 h desde la creación del pedido (indicador K07) */
+/* El plazo corre desde que el pedido fue creado; en pedidos de la tienda web, desde que Contact Center lo aprobó */
+function msRestantes(p) { return new Date(p.fechaAprobacion || p.fecha).getTime() + PLAZO_DESPACHO_H * 3600000 - Date.now(); }
 function fmtDuracion(ms) {
   const m = Math.floor(Math.abs(ms) / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
   return d ? `${d} d ${h} h` : h ? `${h} h ${p2(mm)} min` : `${mm} min`;
 }
 function etiquetaPlazo(p) {
   const ms = msRestantes(p);
-  if (ms < 0) return { txt: "Vencido hace " + fmtDuracion(ms), color: "#dc2626", nivel: "bad" };
-  if (ms < 3 * 3600000) return { txt: "Vence en " + fmtDuracion(ms), color: "#d97706", nivel: "warn" };
-  return { txt: "A tiempo · " + fmtDuracion(ms), color: "#16a34a", nivel: "ok" };
+  if (ms < 0) return { txt: "Vencido hace " + fmtDuracion(ms), color: "#ef5b66", nivel: "bad" };
+  if (ms < 3 * 3600000) return { txt: "Vence en " + fmtDuracion(ms), color: "#f4b63d", nivel: "warn" };
+  return { txt: "A tiempo · " + fmtDuracion(ms), color: "#2fc986", nivel: "ok" };
 }
 
-/* ---------- Almacenamiento sincronizado con MySQL (LS + api.php) ---------- */
-let _vehCache = null;
-let _rutCache = null;
-
-function normalizarVehiculo(v) {
-  const nom = v.nombre || v.marca || v.placa || "Vehículo";
-  const pil = v.pilotoHabitual || v.piloto || "";
-  return {
-    ...v,
-    nombre: nom,
-    marca: v.marca || nom,
-    pilotoHabitual: pil,
-    piloto: v.piloto || pil,
-    capKg: Number(v.capKg) || 1000,
-    capM3: Number(v.capM3) || 5.0,
-    estado: v.estado || "Disponible",
-  };
-}
-
+/* ---------- Almacenamiento ---------- */
 function getVehiculos() {
-  if (!_vehCache) {
-    let raw = leerLS(LS_VEHICULOS);
-    if (!Array.isArray(raw) || !raw.length) {
-      raw = jclone(VEHICULOS_SEED);
-      guardarLS(LS_VEHICULOS, raw);
-    }
-    _vehCache = raw.map(normalizarVehiculo);
+  if (!DB.vehiculos) {
+    DB.vehiculos = leerLS(KEYS.vehiculos);
+    if (!DB.vehiculos) { DB.vehiculos = jclone(VEHICULOS_SEED); guardarLS(KEYS.vehiculos, DB.vehiculos); }
   }
-  return _vehCache;
+  return DB.vehiculos;
 }
-function guardarVehiculos() {
-  const lista = getVehiculos().map(normalizarVehiculo);
-  _vehCache = lista;
-  guardarLS(LS_VEHICULOS, lista);
-}
+function guardarVehiculos() { guardarLS(KEYS.vehiculos, getVehiculos()); }
 function getVehiculo(id) { return getVehiculos().find((v) => v.id === id) || null; }
 function saveVehiculo(v) {
   const lista = getVehiculos();
-  if (!v.id) {
-    const maxId = lista.reduce((m, x) => Math.max(m, Number(String(x.id || "").replace(/\D/g, "")) || 0), 0);
-    v.id = "VEH-" + String(maxId + 1).padStart(2, "0");
-  }
-  const nv = normalizarVehiculo(v);
-  const i = lista.findIndex((x) => x.id === nv.id);
-  if (i >= 0) lista[i] = nv; else lista.push(nv);
+  if (!v.id) v.id = "VEH-" + String(lista.reduce((m, x) => Math.max(m, Number(x.id.slice(4)) || 0), 0) + 1).padStart(2, "0");
+  const i = lista.findIndex((x) => x.id === v.id);
+  if (i >= 0) lista[i] = v; else lista.push(v);
   guardarVehiculos();
-  return nv;
+  return v;
 }
 
 function getRutas() {
-  if (!_rutCache) {
-    let raw = leerLS(LS_RUTAS);
-    if (!Array.isArray(raw)) {
-      _rutCache = [];
-      sembrarRutas();
-      guardarLS(LS_RUTAS, _rutCache);
-    } else {
-      _rutCache = raw;
-    }
+  if (!DB.rutas) {
+    DB.rutas = leerLS(KEYS.rutas);
+    if (!DB.rutas) { DB.rutas = []; sembrarRutas(); guardarLS(KEYS.rutas, DB.rutas); }
   }
-  return _rutCache;
+  return DB.rutas;
 }
-function guardarRutas() {
-  guardarLS(LS_RUTAS, getRutas());
-}
+function guardarRutas() { guardarLS(KEYS.rutas, getRutas()); }
 function getRuta(id) { return getRutas().find((r) => r.id === id) || null; }
 function rutaPlanificada(vehId) { return getRutas().find((r) => r.vehiculoId === vehId && r.estado === "Planificada") || null; }
 function nextRutaId() {
-  const maxN = getRutas().reduce((m, r) => Math.max(m, Number(String(r.id || "").replace(/\D/g, "")) || 0), 0);
-  return "RUT-" + String(maxN + 1).padStart(4, "0");
+  return "RUT-" + String(getRutas().reduce((m, r) => Math.max(m, Number(r.id.slice(4)) || 0), 0) + 1).padStart(4, "0");
 }
 
 function cargaRuta(ruta) {
   let kg = 0, m3 = 0;
-  (ruta?.pedidos || []).forEach((id) => {
-    const p = getPedido(id);
-    if (p) { const c = cargaPedido(p); kg += c.kg; m3 += c.m3; }
-  });
+  ruta.pedidos.forEach((id) => { const p = getPedido(id); if (p) { const c = cargaPedido(p); kg += c.kg; m3 += c.m3; } });
   return { kg: r3(kg), m3: r3(m3) };
 }
 function pedidosPorAsignar() {
@@ -176,7 +110,7 @@ function pedidosPorAsignar() {
 /* ---------- Regla de capacidad ---------- */
 function cabe(veh, ruta, pedido, extra) {
   const usado = ruta ? cargaRuta(ruta) : { kg: 0, m3: 0 };
-  const base = extra || { kg: 0, m3: 0 };
+  const base = extra || { kg: 0, m3: 0 };                       // carga ya simulada (asignación en lote)
   const c = cargaPedido(pedido);
   const libreKg = r3(veh.capKg - usado.kg - base.kg), libreM3 = r3(veh.capM3 - usado.m3 - base.m3);
   const okKg = c.kg <= libreKg + 1e-9, okM3 = c.m3 <= libreM3 + 1e-9;
@@ -186,10 +120,9 @@ function cabe(veh, ruta, pedido, extra) {
   return { ok: okKg && okM3, okKg, okM3, carga: c, usado, libreKg, libreM3, motivo: partes.length ? "Excede " + partes.join(" y ") : "" };
 }
 
-/* ---------- Acciones operativas ---------- */
+/* ---------- Acciones ---------- */
 /* Estado de preparación en Bodega: Pendiente | En picking | Cargada */
 function estadoCarga(r) { return (r && r.carga && r.carga.estado) || "Pendiente"; }
-
 function asignarPedido(pedidoId, vehId, quien) {
   const p = getPedido(pedidoId), v = getVehiculo(vehId);
   if (!p) return { ok: false, error: "El pedido no existe." };
@@ -201,36 +134,14 @@ function asignarPedido(pedidoId, vehId, quien) {
   if (ruta && estadoCarga(ruta) !== "Pendiente") return { ok: false, error: `${v.nombre}: Bodega ya inició la preparación de la ruta ${ruta.id}; no se pueden agregar pedidos.` };
   const c = cabe(v, ruta, p);
   if (!c.ok) return { ok: false, error: `${p.id} no cabe en ${v.nombre}: ${c.motivo}.`, capacidad: c };
-  const ahoraIso = new Date().toISOString();
   if (!ruta) {
-    const rid = nextRutaId();
-    const zonaStr = [p.entrega?.departamento, p.entrega?.municipio].filter(Boolean).join(" · ") || "Guatemala";
-    ruta = {
-      id: rid,
-      codigo: rid,
-      nombre: `Ruta ${rid}`,
-      zona: zonaStr,
-      fecha: fechaInput(),
-      franja: p.franja || FRANJAS[0],
-      vehiculoId: v.id,
-      piloto: v.pilotoHabitual || v.piloto || PILOTOS[0],
-      telPiloto: v.tel || "",
-      pedidos: [],
-      estado: "Planificada",
-      notas: "",
-      creadaPor: quien || "",
-      creadaEn: ahoraIso,
-      despachadaEn: null,
-      carga: { estado: "Pendiente", bultos: 0 },
-    };
+    ruta = { id: nextRutaId(), vehiculoId: v.id, piloto: v.pilotoHabitual || "", pedidos: [], estado: "Planificada",
+      fecha: new Date().toISOString(), creadaPor: quien || "", despachadaEn: null };
     getRutas().push(ruta);
   }
   ruta.pedidos.push(p.id);
-  if (ruta.carga) ruta.carga.bultos = ruta.pedidos.length;
-  p.rutaId = ruta.id;
-  p.actualizado = ahoraIso;
-  guardarRutas();
-  savePedido(p);
+  p.rutaId = ruta.id; p.actualizado = new Date().toISOString();
+  guardarRutas(); savePedido(p);
   return { ok: true, ruta };
 }
 
@@ -240,7 +151,7 @@ function quitarPedido(rutaId, pedidoId) {
   if (estadoCarga(r) !== "Pendiente") return { ok: false, error: "Bodega ya inició la preparación de esta ruta; no se pueden quitar pedidos." };
   r.pedidos = r.pedidos.filter((x) => x !== pedidoId);
   if (p) { delete p.rutaId; p.actualizado = new Date().toISOString(); savePedido(p); }
-  if (!r.pedidos.length) _rutCache = getRutas().filter((x) => x.id !== r.id);
+  if (!r.pedidos.length) DB.rutas = getRutas().filter((x) => x.id !== r.id);   // una ruta vacía no tiene sentido
   guardarRutas();
   return { ok: true };
 }
@@ -258,8 +169,7 @@ function moverParada(rutaId, pedidoId, delta) {
 function cambiarPiloto(rutaId, piloto) {
   const r = getRuta(rutaId);
   if (!r || r.estado !== "Planificada") return;
-  r.piloto = piloto;
-  guardarRutas();
+  r.piloto = piloto; guardarRutas();
 }
 
 function despacharRuta(rutaId, quien) {
@@ -272,65 +182,26 @@ function despacharRuta(rutaId, quien) {
   const v = getVehiculo(r.vehiculoId);
   if (!v || v.estado !== "Disponible") return { ok: false, error: "El vehículo ya no está disponible." };
   const ahora = new Date();
-  const ahoraIso = ahora.toISOString();
-  r.estado = "Despachada";
-  r.despachadaEn = ahoraIso;
-  r.despachadaPor = quien || "";
+  r.estado = "Despachada"; r.despachadaEn = ahora.toISOString(); r.despachadaPor = quien || "";
   r.pedidos.forEach((id) => {
     const p = getPedido(id); if (!p) return;
-    const hDesp = round2(Math.max(0.05, (ahora.getTime() - new Date(p.fecha).getTime()) / 3600000));
-    p.estado = "En ruta";
-    p.fechaEnvio = ahoraIso;
-    p.horasDespacho = hDesp;
+    p.estado = "Enviado"; p.fechaEnvio = ahora.toISOString();
     p.enPlazo = ahora.getTime() <= new Date(p.fechaAprobacion || p.fecha).getTime() + PLAZO_DESPACHO_H * 3600000;
-    p.actualizado = ahoraIso;
-    savePedido(p);
+    p.actualizado = ahora.toISOString(); savePedido(p);
   });
-  v.estado = "En ruta";
-  guardarVehiculos();
-  guardarRutas();
-  return { ok: true, ruta: r };
-}
-
-function entregarRuta(rutaId, quien, receptor) {
-  const r = getRuta(rutaId);
-  if (!r || r.estado !== "Despachada") return { ok: false, error: "Solo se puede confirmar entrega de una ruta despachada." };
-  const ahoraIso = new Date().toISOString();
-  r.estado = "Entregada";
-  r.entregadaEn = ahoraIso;
-  r.entregadaPor = quien || "";
-  r.pedidos.forEach((id) => {
-    const p = getPedido(id); if (!p) return;
-    p.estado = "Entregado";
-    p.entregadoEn = ahoraIso;
-    p.recibidoPor = receptor || p.entrega?.contacto || p.cliente?.nombre || "Cliente";
-    p.aTiempo = p.enPlazo !== false;
-    p.actualizado = ahoraIso;
-    savePedido(p);
-  });
-  const v = getVehiculo(r.vehiculoId);
-  if (v && v.estado === "En ruta") {
-    v.estado = "Disponible";
-    guardarVehiculos();
-  }
-  guardarRutas();
+  v.estado = "En ruta"; guardarVehiculos(); guardarRutas();
   return { ok: true, ruta: r };
 }
 
 function cancelarRuta(rutaId) {
   const r = getRuta(rutaId);
   if (!r || r.estado !== "Planificada") return { ok: false, error: "Solo se puede cancelar una ruta planificada." };
-  r.pedidos.forEach((id) => {
-    const p = getPedido(id);
-    if (p) { delete p.rutaId; p.actualizado = new Date().toISOString(); savePedido(p); }
-  });
-  if (estadoCarga(r) === "Cargada") {
+  r.pedidos.forEach((id) => { const p = getPedido(id); if (p) { delete p.rutaId; p.actualizado = new Date().toISOString(); savePedido(p); } });
+  if (estadoCarga(r) === "Cargada") {   // la mercadería ya salió de estanterías: regresa al inventario
     lineasPicking(r).forEach((l) => moverStock(l.sku, l.cant, "Entrada", `Ruta ${r.id} cancelada`, "Sistema", r.id));
   }
   delete r.carga;
-  r.pedidos = [];
-  r.estado = "Cancelada";
-  r.canceladaEn = new Date().toISOString();
+  r.pedidos = []; r.estado = "Cancelada"; r.canceladaEn = new Date().toISOString();
   guardarRutas();
   return { ok: true };
 }
@@ -338,12 +209,13 @@ function cancelarRuta(rutaId) {
 function marcarRegreso(vehId) {
   const v = getVehiculo(vehId);
   if (!v || v.estado !== "En ruta") return false;
-  v.estado = "Disponible";
-  guardarVehiculos();
+  v.estado = "Disponible"; guardarVehiculos();
   return true;
 }
 
-/* ---------- Sugerencia automática ---------- */
+/* ---------- Sugerencia automática ----------
+   Ordena por urgencia (urgentes y plazo más corto primero) y coloca cada pedido en el
+   vehículo donde cabe, prefiriendo rutas que ya van al mismo departamento y las más llenas. */
 function ordenUrgencia(a, b) {
   return (b.prioridad === "Urgente") - (a.prioridad === "Urgente") || msRestantes(a) - msRestantes(b);
 }
@@ -362,9 +234,9 @@ function sugerirAsignacion() {
     cand.sort((a, b) => {
       const sa = (a.deptos.has(p.entrega.departamento) ? 0 : 1), sb = (b.deptos.has(p.entrega.departamento) ? 0 : 1);
       if (sa !== sb) return sa - sb;
-      const ua = (a.kg + a.m3) > 0 ? 0 : 1, ub = (b.kg + b.m3) > 0 ? 0 : 1;
+      const ua = (a.kg + a.m3) > 0 ? 0 : 1, ub = (b.kg + b.m3) > 0 ? 0 : 1;      // primero los que ya llevan carga
       if (ua !== ub) return ua - ub;
-      return a.v.capKg - b.v.capKg;
+      return a.v.capKg - b.v.capKg;                                                // luego el más pequeño que alcance
     });
     const x = cand[0];
     x.kg += c.kg; x.m3 += c.m3; x.deptos.add(p.entrega.departamento); x.nuevos.push(p.id);
@@ -372,45 +244,52 @@ function sugerirAsignacion() {
   return { plan: vehs.filter((x) => x.nuevos.length), sin };
 }
 
-/* ---------- Semilla de respaldo (solo si no hay rutas en MySQL ni LS) ---------- */
+/* ---------- Datos de demostración de rutas ---------- */
 function sembrarRutas() {
   const veh = getVehiculos();
   const peds = getPedidos();
-  if (!_rutCache) _rutCache = [];
-  const despachados = peds.filter((p) => ["En ruta", "Entregado"].includes(p.estado) && !p.rutaId).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+  const enviados = peds.filter((p) => p.estado === "Enviado" && !p.rutaId).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
   const ciclo = ["VEH-03", "VEH-02", "VEH-04"];
   let n = 1, i = 0;
   const hist = [];
-  while (i < despachados.length) {
-    const v = veh.find((x) => x.id === ciclo[(n - 1) % ciclo.length]) || veh[0];
+  while (i < enviados.length) {
+    const v = veh.find((x) => x.id === ciclo[(n - 1) % ciclo.length]);
     const grupo = [];
     let kg = 0, m3 = 0;
-    while (i < despachados.length && grupo.length < 4) {
-      const c = cargaPedido(despachados[i]);
+    while (i < enviados.length && grupo.length < 4) {
+      const c = cargaPedido(enviados[i]);
       if (kg + c.kg > v.capKg || m3 + c.m3 > v.capM3) break;
-      if (grupo.length && new Date(despachados[i].fecha) - new Date(grupo[0].fecha) > 3 * 3600000) break;
-      grupo.push(despachados[i]); kg += c.kg; m3 += c.m3; i++;
+      if (grupo.length && new Date(enviados[i].fecha) - new Date(grupo[0].fecha) > 3 * 3600000) break;   // solo se agrupan pedidos creados con pocas horas de diferencia
+      grupo.push(enviados[i]); kg += c.kg; m3 += c.m3; i++;
     }
-    if (!grupo.length) { i++; continue; }
+    if (!grupo.length) { i++; continue; }                         // no cabe ni solo: queda sin ruta
     hist.push({ v, grupo });
     n++;
   }
   hist.forEach((h, k) => {
     const ultimo = h.grupo[h.grupo.length - 1];
-    const sal = new Date(new Date(ultimo.fecha).getTime() + (1.5 + (k % 3)) * 3600000);
-    const id = "RUT-" + String(k + 1).padStart(4, "0");
-    const todosEntregados = h.grupo.every((p) => p.estado === "Entregado");
-    const ruta = {
-      id, codigo: id, nombre: `Ruta ${id}`, zona: "Guatemala", fecha: fechaInput(sal), franja: FRANJAS[0],
-      vehiculoId: h.v.id, piloto: h.v.pilotoHabitual || PILOTOS[0], telPiloto: h.v.tel || "",
-      pedidos: h.grupo.map((p) => p.id), estado: todosEntregados ? "Entregada" : "Despachada",
-      creadaPor: "Sofía Castellanos", creadaEn: new Date(sal.getTime() - 3600000).toISOString(),
-      despachadaEn: sal.toISOString(), despachadaPor: "Sofía Castellanos",
-    };
-    _rutCache.push(ruta);
-    h.grupo.forEach((p) => { p.rutaId = ruta.id; });
+    const sal = new Date(new Date(ultimo.fecha).getTime() + (1 + ((k * 53) % 100) / 100 * 4.5) * 3600000);   // sale entre 1 y 5.5 h después del último pedido
+    const esUltima = k === hist.length - 1;
+    const salida = esUltima ? new Date(Date.now() - 90 * 60000) : sal;
+    const ruta = { id: "RUT-" + String(k + 1).padStart(4, "0"), vehiculoId: esUltima ? "VEH-04" : h.v.id,
+      piloto: (esUltima ? veh.find((x) => x.id === "VEH-04") : h.v).pilotoHabitual, pedidos: h.grupo.map((p) => p.id),
+      estado: "Despachada", fecha: new Date(salida.getTime() - 3600000).toISOString(), creadaPor: "Coordinador Logística",
+      despachadaEn: salida.toISOString(), despachadaPor: "Coordinador Logística" };
+    DB.rutas.push(ruta);
+    h.grupo.forEach((p) => { p.rutaId = ruta.id; p.fechaEnvio = sal.toISOString(); p.enPlazo = sal.getTime() <= new Date(p.fecha).getTime() + PLAZO_DESPACHO_H * 3600000; });
   });
-  guardarLS(LS_PEDIDOS, peds);
+  // Una ruta planificada en la Pickup, con los pedidos pendientes más antiguos que quepan
+  const pick = veh.find((x) => x.id === "VEH-02");
+  const ruta = { id: "RUT-" + String(DB.rutas.length + 1).padStart(4, "0"), vehiculoId: pick.id, piloto: pick.pilotoHabitual, pedidos: [],
+    estado: "Planificada", fecha: new Date().toISOString(), creadaPor: "Coordinador Logística", despachadaEn: null };
+  let kg = 0, m3 = 0;
+  peds.filter((p) => p.estado === "Pendiente de despacho" && !p.rutaId).sort((a, b) => new Date(a.fecha) - new Date(b.fecha)).forEach((p) => {
+    if (ruta.pedidos.length >= 3) return;
+    const c = cargaPedido(p);
+    if (kg + c.kg <= pick.capKg && m3 + c.m3 <= pick.capM3) { ruta.pedidos.push(p.id); p.rutaId = ruta.id; kg += c.kg; m3 += c.m3; }
+  });
+  if (ruta.pedidos.length) DB.rutas.push(ruta);
+  guardarLS(KEYS.pedidos, peds);
 }
 
 /* ---------- Medidor de capacidad (HTML) ---------- */
@@ -423,77 +302,53 @@ function gaugeHTML(etiqueta, usado, cap, unidad, dec) {
 }
 const ICONO_CAMION = '<svg viewBox="0 0 24 24"><path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>';
 
-/* ---------- Picking y Bodega ---------- */
-const PASILLOS = {
-  "Laptops y Portátiles":     "A",
-  "Monitores y Pantallas":    "B",
-  "Componentes y Hardware":   "C",
-  "Periféricos y Accesorios": "D",
-  "Redes y Servidores":       "E",
-};
-const STOCK_MINIMO = 8;
 
+/* ---------- Picking (Bodega) ---------- */
+const PASILLOS = { "Electrónica": "A", "Hogar": "B", "Oficina": "C", "Accesorios": "D" };
+const STOCK_MINIMO = 10;
 function ubicacionSku(sku) {
   const p = PRODUCTOS.find((x) => x.sku === sku); if (!p) return "—";
   const idx = PRODUCTOS.filter((x) => x.categoria === p.categoria).indexOf(p);
   return `${PASILLOS[p.categoria] || "Z"}-${String(idx + 1).padStart(2, "0")}-${(idx % 3) + 1}`;
 }
-
-/* Líneas consolidadas de una ruta, ordenadas por ubicación */
+/* Líneas consolidadas de una ruta, ordenadas por ubicación (recorrido de la bodega) */
 function lineasPicking(r) {
   const m = {};
-  (r?.pedidos || []).forEach((pid) => {
+  r.pedidos.forEach((pid) => {
     const p = getPedido(pid); if (!p) return;
-    (p.items || []).forEach((i) => {
+    p.items.forEach((i) => {
       const l = m[i.sku] || (m[i.sku] = { sku: i.sku, nombre: i.nombre, ubic: ubicacionSku(i.sku), cant: 0, pedidos: [] });
-      l.cant += i.cantidad;
-      l.pedidos.push({ id: p.id, cant: i.cantidad });
+      l.cant += i.cantidad; l.pedidos.push({ id: p.id, cant: i.cantidad });
     });
   });
   return Object.values(m).sort((a, b) => a.ubic.localeCompare(b.ubic));
 }
 function stockDe(sku) { const p = PRODUCTOS.find((x) => x.sku === sku); return p ? p.stock : 0; }
-function pickingCompleto(r) { return !!r.carga && lineasPicking(r).every((l) => ((r.carga.picks || {})[l.sku] || 0) === l.cant); }
+function pickingCompleto(r) { return !!r.carga && lineasPicking(r).every((l) => (r.carga.picks[l.sku] || 0) === l.cant); }
 function cargaCompleta(r) { return !!r.carga && r.pedidos.every((id) => (r.carga.cargados || []).includes(id)); }
-
 function iniciarPicking(rutaId, quien) {
   const r = getRuta(rutaId);
   if (!r || r.estado !== "Planificada" || !r.pedidos.length) return { ok: false, error: "La ruta no está lista para preparar." };
   if (estadoCarga(r) !== "Pendiente") return { ok: true };
-  r.carga = { estado: "En picking", picks: {}, cargados: [], bultos: r.pedidos.length, inicio: new Date().toISOString(), por: quien || "" };
-  r.pedidos.forEach((id) => {
-    const p = getPedido(id);
-    if (p && p.estado === "Pendiente de despacho") {
-      p.estado = "En preparación";
-      p.actualizado = new Date().toISOString();
-      savePedido(p);
-    }
-  });
-  guardarRutas();
-  return { ok: true };
+  r.carga = { estado: "En picking", picks: {}, cargados: [], inicio: new Date().toISOString(), por: quien || "" };
+  r.pedidos.forEach((id) => { const p = getPedido(id); if (p && p.estado !== "En empaque") { p.estado = "En empaque"; p.actualizado = new Date().toISOString(); savePedido(p); } });
+  guardarRutas(); return { ok: true };
 }
 function setPick(rutaId, sku, n) {
   const r = getRuta(rutaId); if (!r || estadoCarga(r) !== "En picking") return false;
-  if (!r.carga.picks) r.carga.picks = {};
   const l = lineasPicking(r).find((x) => x.sku === sku); if (!l) return false;
   r.carga.picks[sku] = Math.max(0, Math.min(l.cant, Math.floor(Number(n) || 0)));
-  guardarRutas();
-  return true;
+  guardarRutas(); return true;
 }
 function marcarTodoPick(rutaId) {
   const r = getRuta(rutaId); if (!r || estadoCarga(r) !== "En picking") return false;
-  if (!r.carga.picks) r.carga.picks = {};
-  lineasPicking(r).forEach((l) => { r.carga.picks[l.sku] = l.cant; });
-  guardarRutas();
-  return true;
+  lineasPicking(r).forEach((l) => { r.carga.picks[l.sku] = l.cant; }); guardarRutas(); return true;
 }
 function toggleCargado(rutaId, pedidoId) {
   const r = getRuta(rutaId); if (!r || estadoCarga(r) !== "En picking" || !pickingCompleto(r)) return false;
-  if (!Array.isArray(r.carga.cargados)) r.carga.cargados = [];
   const c = r.carga.cargados, i = c.indexOf(pedidoId);
   if (i >= 0) c.splice(i, 1); else c.push(pedidoId);
-  guardarRutas();
-  return true;
+  guardarRutas(); return true;
 }
 function confirmarCarga(rutaId, quien) {
   const r = getRuta(rutaId);
@@ -504,23 +359,6 @@ function confirmarCarga(rutaId, quien) {
   const falta = lineas.filter((l) => stockDe(l.sku) < l.cant);
   if (falta.length) return { ok: false, error: "Stock insuficiente: " + falta.map((l) => `${l.sku} (hay ${stockDe(l.sku)}, se necesitan ${l.cant})`).join(", ") + ". Registra una entrada en Inventario." };
   lineas.forEach((l) => moverStock(l.sku, -l.cant, "Salida", `Carga de la ruta ${r.id}`, quien, r.id));
-
-  const finIso = new Date().toISOString();
-  const minEmp = r.carga.inicio ? round2(Math.max(1, (new Date(finIso) - new Date(r.carga.inicio)) / 60000)) : 20;
-  r.carga.estado = "Cargada";
-  r.carga.fin = finIso;
-  r.carga.confirmadaPor = quien || "";
-
-  r.pedidos.forEach((pid) => {
-    const p = getPedido(pid);
-    if (!p) return;
-    p.minEmpaque = minEmp;
-    p.fechaEmpaque = finIso;
-    p.empacadoPor = quien || p.empacadoPor || "Bodega";
-    p.actualizado = finIso;
-    savePedido(p);
-  });
-
-  guardarRutas();
-  return { ok: true };
+  r.carga.estado = "Cargada"; r.carga.fin = new Date().toISOString(); r.carga.confirmadaPor = quien || "";
+  guardarRutas(); return { ok: true };
 }

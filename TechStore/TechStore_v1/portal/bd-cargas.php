@@ -1,20 +1,18 @@
 <?php
 $pageTitle = 'Preparación y carga';
-$pageCss   = ['css/logistica.css'];
-$pageLibs  = ['js/logistica.js'];
 $pageStyles = <<<'CSS'
 
   .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
   .tools .search { flex: 1 1 240px; } .tools .inp { height: 40px; }
-  .pill { --c: #64748b; height: 32px; padding: 0 13px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: #f1f5f9; border: 1px solid var(--border); }
-  .pill.on { color: #0f172a; background: color-mix(in srgb, var(--c) 15%, #ffffff); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+  .pill { --c: #94a3b8; height: 32px; padding: 0 13px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+  .pill.on { color: #fff; background: color-mix(in srgb, var(--c) 22%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
-  .rc { border: 1px solid var(--border); border-radius: 18px; padding: 18px; background: #ffffff; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s, transform .2s; }
+  .rc { border: 1px solid var(--border); border-radius: 18px; padding: 18px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 14px; transition: border-color .2s, transform .2s; }
   .rc:hover { border-color: var(--border-2); transform: translateY(-3px); }
   .rc-h { display: flex; align-items: center; gap: 12px; } .rc-h b { display: block; font-size: 16px; } .rc-h span.s { color: var(--muted); font-size: 12.5px; } .rc-h .badge { margin-left: auto; }
   .rc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .prog { height: 8px; border-radius: 6px; background: #e2e8f0; overflow: hidden; } .prog i { display: block; height: 100%; background: #0284c7; border-radius: 6px; }
-  .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); } .meta b { color: #0f172a; }
+  .prog { height: 8px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; } .prog i { display: block; height: 100%; background: #22b8cf; border-radius: 6px; }
+  .meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); } .meta b { color: #fff; }
   .rc .btn { margin-top: auto; justify-content: center; }
   .empty { padding: 50px; text-align: center; color: var(--muted); border: 1px dashed var(--border-2); border-radius: 16px; }
 CSS;
@@ -35,38 +33,36 @@ require_once __DIR__ . '/includes/header.php';
   <script>
 
   const s = requireModulo("bodega");
-  const COL = { "Pendiente": "#f4b63d", "En picking": "#22b8cf", "Cargada": "#2fc986", "Despachada": "#64748b", "Entregada": "#16a34a" };
+  const COL = { "Pendiente": "#f4b63d", "En picking": "#22b8cf", "Cargada": "#2fc986", "Despachada": "#94a3b8" };
   let f = { q: "", est: "activas" };
-  const estBod = (r) => (r.estado === "Despachada" || r.estado === "Entregada") ? r.estado : estadoCarga(r);
-  const esCerrada = (e) => e === "Despachada" || e === "Entregada";
+  const estBod = (r) => r.estado === "Despachada" ? "Despachada" : estadoCarga(r);
 
   function lista() {
     const t = norm(f.q).trim();
-    return getRutas().filter((r) => ["Planificada", "Despachada", "Entregada"].includes(r.estado)).filter((r) => {
+    return getRutas().filter((r) => r.estado === "Planificada" || r.estado === "Despachada").filter((r) => {
       const v = getVehiculo(r.vehiculoId) || {};
       const e = estBod(r);
-      return (f.est === "activas" ? !esCerrada(e) : f.est === "todas" ? true : f.est === "Despachada" ? esCerrada(e) : e === f.est) &&
+      return (f.est === "activas" ? e !== "Despachada" : f.est === "todas" ? true : e === f.est) &&
         (!t || norm([r.id, r.piloto, v.nombre, v.placa, r.pedidos.join(" ")].join(" ")).includes(t));
-    }).sort((a, b) => esCerrada(estBod(a)) - esCerrada(estBod(b)) || new Date(b.creadaEn || b.fecha) - new Date(a.creadaEn || a.fecha)).slice(0, 40);
+    }).sort((a, b) => (estBod(a) === "Despachada") - (estBod(b) === "Despachada") || new Date(b.fecha) - new Date(a.fecha)).slice(0, 40);
   }
   function render() {
-    const todas = getRutas().filter((r) => ["Planificada", "Despachada", "Entregada"].includes(r.estado));
+    const todas = getRutas().filter((r) => r.estado === "Planificada" || r.estado === "Despachada");
     const n = (e) => todas.filter((r) => estBod(r) === e).length;
-    const nCerradas = todas.filter((r) => esCerrada(estBod(r))).length;
-    document.getElementById("pills").innerHTML = [["activas", "Activas", todas.length - nCerradas, "#64748b"], ["Pendiente", "Por preparar", n("Pendiente"), COL.Pendiente], ["En picking", "En picking", n("En picking"), COL["En picking"]], ["Cargada", "Cargadas", n("Cargada"), COL.Cargada], ["Despachada", "Despachadas", nCerradas, COL.Despachada]]
+    document.getElementById("pills").innerHTML = [["activas", "Activas", todas.length - n("Despachada"), "#e8eefc"], ["Pendiente", "Por preparar", n("Pendiente"), COL.Pendiente], ["En picking", "En picking", n("En picking"), COL["En picking"]], ["Cargada", "Cargadas", n("Cargada"), COL.Cargada], ["Despachada", "Despachadas", n("Despachada"), COL.Despachada]]
       .map(([k, t, c, col]) => `<button class="pill ${f.est === k ? "on" : ""}" data-est="${k}" style="--c:${col}">${t} <b>${c}</b></button>`).join("");
-    const puede = can("bd.picking.ejecutar");
+    const puede = can("bd.cargas.preparar");
     const l = lista();
     document.getElementById("grid").innerHTML = l.length ? l.map((r) => {
       const v = getVehiculo(r.vehiculoId) || { nombre: "—", placa: "", capKg: 1, capM3: 1, tipo: "" }, c = cargaRuta(r), e = estBod(r);
-      const lin = esCerrada(e) ? [] : lineasPicking(r);
-      const hechas = (r.carga && r.carga.picks) ? lin.filter((x) => (r.carga.picks[x.sku] || 0) === x.cant).length : 0;
-      const pct = lin.length ? Math.round(hechas / lin.length * 100) : (e === "Cargada" || esCerrada(e) ? 100 : 0);
+      const lin = e === "Despachada" ? [] : lineasPicking(r);
+      const hechas = r.carga ? lin.filter((x) => (r.carga.picks[x.sku] || 0) === x.cant).length : 0;
+      const pct = lin.length ? Math.round(hechas / lin.length * 100) : (e === "Cargada" || e === "Despachada" ? 100 : 0);
       const uds = r.pedidos.reduce((a, id) => { const p = getPedido(id); return a + (p ? p.totales.unidades : 0); }, 0);
       const txt = e === "Pendiente" ? (puede ? "Preparar ruta" : "Ver") : e === "En picking" ? "Continuar" : "Ver detalle";
       return `<article class="rc"><div class="rc-h"><div class="vico" style="--c:${TIPOS_VEHICULO[v.tipo] || "#8b7cf6"}">${ICONO_CAMION}</div><div><b>${esc(r.id)} · ${esc(v.nombre)}</b><span class="s">${esc(v.placa)} · Piloto ${esc(r.piloto || "—")}</span></div><span class="badge" style="--c:${COL[e]}">${e}</span></div>` +
         `<div class="rc-g">${gaugeHTML("Peso", c.kg, v.capKg, "kg", 1)}${gaugeHTML("Volumen", c.m3, v.capM3, "m³", 2)}</div>` +
-        `<div class="meta"><span><b>${r.pedidos.length}</b> pedidos</span><span><b>${uds}</b> unidades</span><span><b>${esCerrada(e) ? "—" : lin.length}</b> líneas</span></div>` +
+        `<div class="meta"><span><b>${r.pedidos.length}</b> pedidos</span><span><b>${uds}</b> unidades</span><span><b>${e === "Despachada" ? "—" : lin.length}</b> líneas</span></div>` +
         `<div><div class="meta" style="margin-bottom:6px"><span>Picking</span><b>${pct} %</b></div><div class="prog"><i style="width:${pct}%"></i></div></div>` +
         `<a class="btn ${e === "Pendiente" && puede ? "primary" : ""}" href="bd-picking?ruta=${r.id}">${txt}</a></article>`;
     }).join("") : '<div class="empty">No hay rutas en esta vista. Logística las crea en «Planificación de despacho».</div>';

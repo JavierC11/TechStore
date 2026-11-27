@@ -1,7 +1,6 @@
 <?php
 $pageTitle = 'Comercial';
-$pageCss  = ['css/logistica.css'];
-$pageLibs = ['js/logistica.js', 'js/comercial.js'];
+$pageLibs = ['js/comercial.js'];
 $pageStyles = <<<'CSS'
 
   .hero { padding: 8px 0 16px; }
@@ -54,7 +53,7 @@ require_once __DIR__ . '/includes/header.php';
     document.title = `${APP.empresa} | ${APP.producto} · Comercial`;
     if (document.getElementById("year")) document.getElementById("year").textContent = new Date().getFullYear();
 
-    const K = can("cm.tablero.ver") ? calcularKpis(getPedidos(), ventana({ rango: "todo" }).dias) : [];
+    const K = can("com.tablero.ver") ? calcularKpis(getPedidos(), ventana({ rango: "todo" }).dias) : [];
     const V = getPedidos().filter(esVenta);
     const kpis = K.length ? [
       { v: fmtQ(V.reduce((a, p) => a + p.totales.total, 0)), l: "Ventas acumuladas (con IVA)", c: "#f4b63d" },
@@ -66,14 +65,14 @@ require_once __DIR__ . '/includes/header.php';
 
     const flecha = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
     const grid = document.getElementById("grid");
-    const subs = submodulosVisibles("comercial");
+    const subs = Object.values(SUBMODULOS).filter((m) => m.modulo === "comercial" && can(m.permiso));
     if (!subs.length) { grid.innerHTML = '<div class="empty">Tu rol todavía no tiene submódulos habilitados en Comercial.</div>'; return; }
     subs.forEach((m, i) => {
       const a = document.createElement("a");
-      a.className = "mod"; a.href = m.href;
-      a.style.setProperty("--accent", m.color || "#2563eb"); a.style.setProperty("--i", i);
+      a.className = "mod"; a.href = m.archivo;
+      a.style.setProperty("--accent", m.color); a.style.setProperty("--i", i);
       a.innerHTML = `<div class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">${m.icono}</svg></div><h2></h2><p></p><span class="go">Abrir ${flecha}</span>`;
-      a.querySelector("h2").textContent = m.nombre;
+      a.querySelector("h2").textContent = m.label;
       a.querySelector("p").textContent = m.desc;
       a.addEventListener("pointermove", (e) => {
         const r = a.getBoundingClientRect();

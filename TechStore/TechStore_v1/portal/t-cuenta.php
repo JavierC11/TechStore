@@ -12,11 +12,9 @@ require_once __DIR__ . '/includes/header.php';
         <div class="field"><label>Contraseña</label><input class="inp" id="l-p" type="password" autocomplete="current-password"></div>
         <div class="err-f" id="e1"></div>
         <button class="btn primary" style="width:100%">Ingresar</button>
-        <?php if (getenv('DEMO_MODE') === '1'): ?>
         <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);text-align:center">
           <button type="button" class="btn sm" id="btn-demo-cli" style="width:100%">👤 Cargar cuenta demo (Ana Lucía)</button>
         </div>
-        <?php endif; ?>
       </form>
       <form id="f2" novalidate hidden><div class="field"><label>Nombre completo o razón social</label><input class="inp" id="r-n" autocomplete="name"></div>
         <div class="field"><label>Tipo de cliente</label><select class="inp" id="r-t"><option>Individual</option><option>Empresa</option></select></div>
@@ -35,16 +33,14 @@ require_once __DIR__ . '/includes/header.php';
     if (getCliSesion()) location.replace(seguro);
     const tab = (n) => { $("f1").hidden = n !== 1; $("f2").hidden = n !== 2; $("t1").classList.toggle("on", n === 1); $("t2").classList.toggle("on", n === 2); };
     $("t1").onclick = () => tab(1); $("t2").onclick = () => tab(2); if (location.hash === "#registro") tab(2);
-    <?php if (getenv('DEMO_MODE') === '1'): ?>
     const demoBtn = $("btn-demo-cli");
     if (demoBtn) {
       demoBtn.addEventListener("click", () => {
         $("l-e").value = "cliente@demo.com";
-        $("l-p").value = <?= json_encode((string)getenv('TIENDA_DEMO_PASS')) ?>;
+        $("l-p").value = "Cliente@2026";
         $("f1").requestSubmit();
       });
     }
-    <?php endif; ?>
     $("f1").addEventListener("submit", async (e) => { e.preventDefault(); const r = await ingresarCliente($("l-e").value, $("l-p").value); if (r.ok) location.href = seguro; else $("e1").textContent = r.error; });
     $("f2").addEventListener("submit", async (e) => { e.preventDefault(); const r = await registrarCliente({ nombre: $("r-n").value, tipo: $("r-t").value, email: $("r-e").value, telefono: $("r-tel").value, nit: $("r-nit").value, clave: $("r-p").value }); if (r.ok) location.href = seguro; else $("e2").textContent = r.error; });
   </script>

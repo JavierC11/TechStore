@@ -164,17 +164,31 @@ CREATE TABLE IF NOT EXISTS `kpi_metas` (
     `actualizado_en` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `telemetria_eventos` (
+-- -----------------------------------------------------------------------------
+-- Monitoreo de endpoints (semáforos): tráfico real, acumulados y eventos
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `monitor_requests` (
     `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
     `ts` DATETIME NOT NULL,
-    `tipo` VARCHAR(48) NOT NULL,
-    `canal` VARCHAR(40) NOT NULL DEFAULT 'Tienda web',
-    `ref_id` VARCHAR(64) DEFAULT NULL,
-    `valido` TINYINT(1) NOT NULL DEFAULT 1,
-    `valor` DECIMAL(12,4) DEFAULT NULL,
-    `detalle` VARCHAR(255) DEFAULT NULL,
-    `meta_json` LONGTEXT DEFAULT NULL,
-    INDEX `idx_tipo_ts` (`tipo`, `ts`),
-    INDEX `idx_tipo_ref` (`tipo`, `ref_id`)
+    `endpoint` VARCHAR(80) NOT NULL,
+    `status` SMALLINT NOT NULL,
+    `duration_ms` DECIMAL(10,2) NOT NULL,
+    KEY `idx_mon_ts` (`ts`),
+    KEY `idx_mon_ep_ts` (`endpoint`, `ts`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `monitor_totals` (
+    `endpoint` VARCHAR(80) NOT NULL,
+    `status_class` VARCHAR(4) NOT NULL,
+    `total` BIGINT NOT NULL DEFAULT 0,
+    `sum_ms` DOUBLE NOT NULL DEFAULT 0,
+    PRIMARY KEY (`endpoint`, `status_class`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `monitor_events` (
+    `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
+    `ts` DATETIME NOT NULL,
+    `nombre` VARCHAR(60) NOT NULL,
+    KEY `idx_mev_nombre_ts` (`nombre`, `ts`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

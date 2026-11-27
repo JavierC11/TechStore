@@ -22,6 +22,18 @@
     "links": [
         {
             "asDropdown": false,
+            "icon": "bolt",
+            "includeVars": false,
+            "keepTime": true,
+            "tags": [],
+            "targetBlank": false,
+            "title": "🚦 Semáforos de Endpoints",
+            "tooltip": "Ver semáforos en vivo de todos los endpoints del sitio, APIs y Docker",
+            "type": "link",
+            "url": "/d/techstore-endpoints-semaforos"
+        },
+        {
+            "asDropdown": false,
             "icon": "shopping-cart",
             "includeVars": false,
             "keepTime": true,
@@ -46,39 +58,15 @@
         },
         {
             "asDropdown": false,
-            "icon": "external link",
-            "includeVars": false,
-            "keepTime": false,
-            "tags": [],
-            "targetBlank": true,
-            "title": "⚙️ Panel Admin Tech Store (8085)",
-            "tooltip": "Abrir administración y tablero comercial del portal",
-            "type": "link",
-            "url": "http://localhost:8085/admin"
-        },
-        {
-            "asDropdown": false,
             "icon": "bolt",
             "includeVars": false,
             "keepTime": false,
             "tags": [],
             "targetBlank": true,
-            "title": "🎛️ Exportador MySQL / Simulador K01–K10 (9101)",
-            "tooltip": "Ver fuente de datos en vivo MySQL y simulador manual de alertas",
+            "title": "🎛️ Simulador Escenarios K01-K10 (Puerto 9101)",
+            "tooltip": "Cambiar escenario en vivo (Caso Demostrativo, Todo Verde, Quiebre)",
             "type": "link",
             "url": "http://localhost:9101"
-        },
-        {
-            "asDropdown": false,
-            "icon": "dashboard",
-            "includeVars": false,
-            "keepTime": true,
-            "tags": [],
-            "targetBlank": false,
-            "title": "📈 Manual Técnico TSDB & Host",
-            "tooltip": "Ver métricas internas de Prometheus y Node Exporter",
-            "type": "link",
-            "url": "/d/prometheus-manual-tecnico-g3"
         },
         {
             "asDropdown": false,
@@ -87,7 +75,7 @@
             "keepTime": false,
             "tags": [],
             "targetBlank": true,
-            "title": "🔥 Consola Prometheus (9090)",
+            "title": "🔥 Consola Prometheus (Puerto 9090)",
             "tooltip": "Abrir interfaz web de Prometheus",
             "type": "link",
             "url": "http://localhost:9090"
@@ -108,7 +96,7 @@
                     "showLineNumbers": false,
                     "showMiniMap": false
                 },
-                "content": "<div style=\"background:linear-gradient(135deg,#0a1b3f 0%,#1e3a8a 50%,#2563eb 100%);padding:16px 22px;border-radius:10px;color:#fff;font-family:'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,0.25);border:1px solid #3b82f6;\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;\">\n    <div>\n      <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#93c5fd;font-weight:700;\">INTRODUCCIÓN A LA TELEMÁTICA · PROYECTO GRUPAL · GRUPO #3 · TELEMETRÍA REAL MYSQL</div>\n      <div style=\"font-size:22px;font-weight:800;margin-top:2px;\">Observabilidad de la Gestión de Pedidos E-commerce (Capa de Negocio K01–K10)</div>\n      <div style=\"font-size:12px;opacity:0.92;margin-top:4px;\">Modelo Telemático: <strong>1·EVENTO &rarr; 2·KPI &rarr; 3·UMBRAL &rarr; 4·SEÑAL (VERDE/AMARILLO/ROJO) &rarr; 5·DECISIÓN DE NEGOCIO</strong> | Fuente: <strong>MySQL Tech Store (telemetria_eventos + pedidos)</strong></div>\n    </div>\n    <div style=\"background:rgba(255,255,255,0.12);padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.5;border:1px solid rgba(255,255,255,0.18);\">\n      <div><strong>👤 Carlos Daniel López Hernández</strong> (096-19-5203) · <em>Desarrollador / DevOps</em></div>\n      <div><strong>👤 Victor Javier Castillo</strong> (092-19-7011) · <em>DBA</em></div>\n      <div><strong>👤 Oscar Geovany Ortíz Barillas</strong> (092-17-6969) · <em>Desarrollador</em></div>\n      <div><strong>👤 Emmanuel Alexander Ajsivinac Yoc</strong> (092-20-7654) · <em>Implementador &amp; Líder QA</em></div>\n    </div>\n  </div>\n</div>",
+                "content": "<div style=\"background:linear-gradient(135deg,#0a1b3f 0%,#1e3a8a 50%,#2563eb 100%);padding:16px 22px;border-radius:10px;color:#fff;font-family:'Segoe UI',sans-serif;box-shadow:0 4px 14px rgba(0,0,0,0.25);border:1px solid #3b82f6;\">\n  <div style=\"display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;\">\n    <div>\n      <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#93c5fd;font-weight:700;\">INTRODUCCIÓN A LA TELEMÁTICA · PROYECTO GRUPAL · GRUPO #3 · FASE OPERATIVA</div>\n      <div style=\"font-size:22px;font-weight:800;margin-top:2px;\">Observabilidad de la Gestión de Pedidos E-commerce (Capa de Negocio K01–K10)</div>\n      <div style=\"font-size:12px;opacity:0.92;margin-top:4px;\">Modelo Telemático: <strong>1·EVENTO &rarr; 2·KPI &rarr; 3·UMBRAL &rarr; 4·SEÑAL (VERDE/AMARILLO/ROJO) &rarr; 5·DECISIÓN DE NEGOCIO</strong> | Tienda: <strong>Tech Store Guatemala</strong></div>\n    </div>\n    <div style=\"background:rgba(255,255,255,0.12);padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.5;border:1px solid rgba(255,255,255,0.18);\">\n      <div><strong>👤 Carlos Daniel López Hernández</strong> (096-19-5203) · <em>Desarrollador / DevOps</em></div>\n      <div><strong>👤 Victor Javier Castillo</strong> (092-19-7011) · <em>DBA</em></div>\n      <div><strong>👤 Oscar Geovany Ortíz Barillas</strong> (092-17-6969) · <em>Desarrollador</em></div>\n      <div><strong>👤 Emmanuel Alexander Ajsivinac Yoc</strong> (092-20-7654) · <em>Implementador &amp; Líder QA</em></div>\n    </div>\n  </div>\n</div>",
                 "mode": "html"
             },
             "title": "",
@@ -120,7 +108,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K01 / P1 (Carril Cliente): Solicitudes de compra registradas en las últimas 24h en MySQL (telemetria_eventos). Meta >= 100/día.",
+            "description": "K01 / P1 (Carril Cliente): Cantidad de intenciones de compra registradas al día. Meta >= 100/día. Demo: 128 (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -185,7 +173,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K02 / P2 (Carril E-commerce): (Datos válidos / Evaluadas) * 100 medido en tiempo real desde MySQL. Meta >= 98%.",
+            "description": "K02 / P2 (Carril E-commerce): (Válidas / Evaluadas) * 100. Meta >= 98%. Demo: 96.88% (AMARILLO).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -250,7 +238,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K03 / P3 (Carril E-commerce): (Con stock / Evaluadas) * 100 desde telemetría real MySQL. Meta >= 97%.",
+            "description": "K03 / P3 (Carril E-commerce): (Con stock / Válidas) * 100. Meta >= 97%. Demo: 95.69% (AMARILLO).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -315,7 +303,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K04 / P4 (Carril E-commerce): (Pedidos creados / Solicitudes elegibles) * 100 desde MySQL. Meta >= 99%.",
+            "description": "K04 / P4 (Carril E-commerce): (Pedidos creados / Elegibles) * 100. Meta >= 99%. Demo: 99.10% (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -380,7 +368,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K05 (Carril Cliente / Checkout): (Checkouts abandonados / Checkouts iniciados) * 100 en tienda web real. Meta <= 20%.",
+            "description": "K05 (Nuevo / Carril Cliente): (Abandonados / Iniciados) * 100. Meta <= 20%. Demo: 6.25% (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -445,7 +433,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K06 (Carril E-commerce): Monto facturado real / Pedidos activos en tabla pedidos MySQL. Meta >= Q 250.",
+            "description": "K06 (Nuevo / Carril E-commerce): Monto facturado / Pedidos creados. Meta >= Q 250. Demo: Q 1,874.12 (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -510,7 +498,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K07 / P5 (Carril Almacén): (Liquidaciones <= 60 min / Total liquidados) * 100 en MySQL. Meta >= 95%.",
+            "description": "K07 / P5 (Carril Almacén): (En <= 60 min / Vencidos) * 100. Meta >= 95%. Demo: 96.36% (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -575,7 +563,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K08 / P6 (Carril Almacén): Promedio real en minutos entre picking e inicio/fin de empaque en Bodega. Meta <= 30 min.",
+            "description": "K08 / P6 (Carril Almacén): Suma minutos / Empacados. Meta <= 30 min. Demo: 37.0 min (AMARILLO).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -640,7 +628,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K09 / P7 (Carril Almacén / Logística): (Despachos <= 8h / Total despachados) * 100 en MySQL. Meta >= 95%.",
+            "description": "K09 / P7 (Carril Almacén): (Despachados <= 8h / Total) * 100. Meta >= 95%. Demo: 94.29% (AMARILLO).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -705,7 +693,7 @@
                 "type": "prometheus",
                 "uid": "prometheus"
             },
-            "description": "K10 (Carril Logística): Promedio real de horas desde creación de solicitud hasta despacho en ruta. Meta <= 4 h.",
+            "description": "K10 (Nuevo / Carril Logística): Suma horas total / Despachados. Meta <= 4 h. Demo: 3.23 h (VERDE).",
             "fieldConfig": {
                 "defaults": {
                     "color": {
@@ -796,7 +784,7 @@
                 "x": 0,
                 "y": 14
             },
-            "id": 15,
+            "id": 9,
             "options": {
                 "displayMode": "gradient",
                 "minVizHeight": 16,
@@ -892,7 +880,7 @@
                 "x": 12,
                 "y": 14
             },
-            "id": 16,
+            "id": 10,
             "options": {
                 "displayMode": "lcd",
                 "minVizHeight": 16,
@@ -973,7 +961,7 @@
                     },
                     "decimals": 2,
                     "max": 100,
-                    "min": 0,
+                    "min": 75,
                     "unit": "percent"
                 },
                 "overrides": []
@@ -984,7 +972,7 @@
                 "x": 0,
                 "y": 22
             },
-            "id": 17,
+            "id": 11,
             "options": {
                 "legend": {
                     "calcs": [
@@ -1113,23 +1101,23 @@
                     },
                     "mappings": [
                         {
-                            "options": {
-                                "0": {
+                            "options": [
+                                {
                                     "color": "#C43E43",
                                     "index": 2,
                                     "text": "🔴 ROJO (Crítico)"
                                 },
-                                "1": {
+                                {
                                     "color": "#E9A23B",
                                     "index": 1,
                                     "text": "🟡 AMARILLO (Preventivo)"
                                 },
-                                "2": {
+                                {
                                     "color": "#228B5A",
                                     "index": 0,
                                     "text": "🟢 VERDE (En Meta)"
                                 }
-                            },
+                            ],
                             "type": "value"
                         }
                     ],

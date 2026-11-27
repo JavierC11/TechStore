@@ -17,160 +17,153 @@ if (!is_dir($uploadDir)) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $pdo) {
-    $sessRole = $_SESSION['df_session']['role'] ?? '';
-    $sessUser = $_SESSION['df_session']['user'] ?? '';
-    $sessName = $_SESSION['df_session']['name'] ?? $sessUser;
+    $postAction = $_POST['form_action'] ?? '';
 
-    if ($sessRole !== 'Administrador' || $sessUser === '') {
-        http_response_code(403);
-        $flashMsg  = 'Acceso denegado: inicia sesión como Administrador para modificar el catálogo.';
-        $flashType = 'bad';
-    } else {
-        $postAction = $_POST['form_action'] ?? '';
+    try {
+        if ($postAction === 'save_product') {
+            $origSku     = trim((string)($_POST['orig_sku'] ?? ''));
+            $sku         = strtoupper(trim((string)($_POST['sku'] ?? '')));
+            $nombre      = trim((string)($_POST['nombre'] ?? ''));
+            $descripcion = trim((string)($_POST['descripcion'] ?? ''));
+            $categoria   = trim((string)($_POST['categoria'] ?? 'Hogar y cocina'));
+            $precio      = max(0.01, (float)($_POST['precio'] ?? 0));
+            $stock       = max(0, (int)($_POST['stock'] ?? 0));
+            $stockMin    = max(0, (int)($_POST['stock_minimo'] ?? 8));
+            $kg          = max(0.05, (float)($_POST['kg'] ?? 1.0));
+            $m3          = max(0.001, (float)($_POST['m3'] ?? 0.010));
+            $destacado   = isset($_POST['destacado']) ? 1 : 0;
+            $quitarImg   = isset($_POST['quitar_imagen']) && $_POST['quitar_imagen'] === '1';
 
-        try {
-            if ($postAction === 'save_product') {
-                $origSku     = trim((string)($_POST['orig_sku'] ?? ''));
-                $sku         = strtoupper(trim((string)($_POST['sku'] ?? '')));
-                $nombre      = trim((string)($_POST['nombre'] ?? ''));
-                $descripcion = trim((string)($_POST['descripcion'] ?? ''));
-                $categoria   = trim((string)($_POST['categoria'] ?? 'Laptops y Portátiles'));
-                $precio      = max(0.01, (float)($_POST['precio'] ?? 0));
-                $stock       = max(0, (int)($_POST['stock'] ?? 0));
-                $stockMin    = max(0, (int)($_POST['stock_minimo'] ?? 8));
-                $kg          = max(0.05, (float)($_POST['kg'] ?? 1.0));
-                $m3          = max(0.001, (float)($_POST['m3'] ?? 0.010));
-                $destacado   = isset($_POST['destacado']) ? 1 : 0;
-                $quitarImg   = isset($_POST['quitar_imagen']) && $_POST['quitar_imagen'] === '1';
-
-                if ($sku === '' || $nombre === '') {
-                    throw new RuntimeException('El código SKU y el nombre del producto son obligatorios.');
-                }
-
-                // Consultar producto previo si existe
-                $stmtPrev = $pdo->prepare("SELECT * FROM `productos` WHERE `sku` = ?");
-                $stmtPrev->execute([$origSku !== '' ? $origSku : $sku]);
-                $prevRow = $stmtPrev->fetch();
-
-                $imagenPath = $prevRow['imagen'] ?? null;
-                if ($quitarImg) {
-                    $imagenPath = null;
-                }
-
-                // Si se ingresó URL externa o ruta manual
-                $imgUrlInput = trim((string)($_POST['imagen_url'] ?? ''));
-                if ($imgUrlInput !== '' && !$quitarImg) {
-                    $imagenPath = $imgUrlInput;
-                }
-
-                // Procesar archivo subido si viene en $_FILES['imagen_file']
-                if (!empty($_FILES['imagen_file']['name']) && $_FILES['imagen_file']['error'] === UPLOAD_ERR_OK) {
-                    $tmpName = $_FILES['imagen_file']['tmp_name'];
-                    $origName = basename((string)$_FILES['imagen_file']['name']);
-                    $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
-                    $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
-                    if (!in_array($ext, $allowed, true)) {
-                        throw new RuntimeException('Formato de imagen no permitido. Usa JPG, PNG, WEBP o SVG.');
-                    }
-                    $safeSku = preg_replace('/[^a-zA-Z0-9_-]/', '', $sku);
-                    $fileName = strtolower($safeSku) . '-' . time() . '.' . $ext;
-                    $destPath = $uploadDir . '/' . $fileName;
-                    if (move_uploaded_file($tmpName, $destPath)) {
-                        $imagenPath = 'uploads/productos/' . $fileName;
-                    }
-                }
-
-                if ($origSku !== '' && $prevRow) {
-                    $stmtUpd = $pdo->prepare("
-                        UPDATE `productos`
-                        SET `sku` = ?, `nombre` = ?, `descripcion` = ?, `categoria` = ?,
-                            `precio` = ?, `stock` = ?, `stock_minimo` = ?, `kg` = ?, `m3` = ?,
-                            `imagen` = ?, `destacado` = ?, `activo` = 1
-                        WHERE `sku` = ?
-                    ");
-                    $stmtUpd->execute([
-                        $sku, $nombre, $descripcion, $categoria,
-                        $precio, $stock, $stockMin, $kg, $m3,
-                        $imagenPath, $destacado, $origSku
-                    ]);
-
-                    $oldStock = (int)$prevRow['stock'];
-                    if ($stock !== $oldStock) {
-                        $delta = $stock - $oldStock;
-                        $movId = 'MOV-' . round(microtime(true) * 1000) . '-' . random_int(100, 999);
-                        $stmtMov = $pdo->prepare("
-                            INSERT INTO `movimientos_inventario` (`id`, `ts`, `sku`, `tipo`, `delta`, `stock_antes`, `stock_despues`, `motivo`, `ref`, `usuario`)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        ");
-                        $stmtMov->execute([
-                            $movId, date('Y-m-d H:i:s'), $sku,
-                            $delta > 0 ? 'entrada' : 'ajuste',
-                            $delta, $oldStock, $stock,
-                            'Actualización desde Panel de Productos', 'ADM-PROD', $sessName
-                        ]);
-                    }
-
-                    $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'producto.editar', ?)");
-                    $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser, "{$sku} · {$nombre} (Q " . number_format($precio, 2) . " · Stock {$stock})"]);
-                    $flashMsg = "Producto «{$nombre}» ({$sku}) actualizado en MySQL.";
-                } else {
-                    $stmtIns = $pdo->prepare("
-                        INSERT INTO `productos` (`sku`, `nombre`, `descripcion`, `categoria`, `precio`, `stock`, `stock_minimo`, `kg`, `m3`, `imagen`, `destacado`, `activo`)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-                        ON DUPLICATE KEY UPDATE
-                            `nombre` = VALUES(`nombre`), `descripcion` = VALUES(`descripcion`), `categoria` = VALUES(`categoria`),
-                            `precio` = VALUES(`precio`), `stock` = VALUES(`stock`), `stock_minimo` = VALUES(`stock_minimo`),
-                            `kg` = VALUES(`kg`), `m3` = VALUES(`m3`), `imagen` = VALUES(`imagen`), `destacado` = VALUES(`destacado`), `activo` = 1
-                    ");
-                    $stmtIns->execute([
-                        $sku, $nombre, $descripcion, $categoria,
-                        $precio, $stock, $stockMin, $kg, $m3,
-                        $imagenPath, $destacado
-                    ]);
-
-                    if ($stock > 0) {
-                        $movId = 'MOV-' . round(microtime(true) * 1000) . '-' . random_int(100, 999);
-                        $stmtMov = $pdo->prepare("
-                            INSERT INTO `movimientos_inventario` (`id`, `ts`, `sku`, `tipo`, `delta`, `stock_antes`, `stock_despues`, `motivo`, `ref`, `usuario`)
-                            VALUES (?, ?, ?, 'entrada', ?, 0, ?, 'Stock inicial al dar de alta producto', 'ALTA-SKU', ?)
-                        ");
-                        $stmtMov->execute([$movId, date('Y-m-d H:i:s'), $sku, $stock, $stock, $sessName]);
-                    }
-
-                    $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'producto.crear', ?)");
-                    $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser, "Alta de producto {$sku} · {$nombre} (Q " . number_format($precio, 2) . ")"]);
-                    $flashMsg = "Nuevo producto «{$nombre}» ({$sku}) registrado exitosamente en MySQL.";
-                }
-            } elseif ($postAction === 'delete_product') {
-                $delSku = trim((string)($_POST['sku'] ?? ''));
-                if ($delSku !== '') {
-                    $stmtDel = $pdo->prepare("DELETE FROM `productos` WHERE `sku` = ?");
-                    $stmtDel->execute([$delSku]);
-                    $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'producto.eliminar', ?)");
-                    $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser, "Producto eliminado de catálogo: {$delSku}"]);
-                    $flashMsg = "Producto {$delSku} eliminado del catálogo.";
-                }
-            } elseif ($postAction === 'save_category') {
-                $catNombre = trim((string)($_POST['cat_nombre'] ?? ''));
-                $catColor  = trim((string)($_POST['cat_color'] ?? '#2563eb'));
-                $catIcono  = trim((string)($_POST['cat_icono'] ?? '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>'));
-                if ($catNombre === '') {
-                    throw new RuntimeException('Escribe el nombre de la categoría.');
-                }
-                $stmtCat = $pdo->prepare("
-                    INSERT INTO `categorias` (`nombre`, `color`, `icono`, `orden`, `activo`)
-                    VALUES (?, ?, ?, 10, 1)
-                    ON DUPLICATE KEY UPDATE `color` = VALUES(`color`), `icono` = VALUES(`icono`), `activo` = 1
-                ");
-                $stmtCat->execute([$catNombre, $catColor, $catIcono]);
-                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, ?, 'categoria.guardar', ?)");
-                $stmtBit->execute([date('Y-m-d H:i:s'), $sessUser, "Categoría guardada: {$catNombre} ({$catColor})"]);
-                $flashMsg = "Categoría «{$catNombre}» guardada en MySQL.";
+            if ($sku === '' || $nombre === '') {
+                throw new RuntimeException('El código SKU y el nombre del producto son obligatorios.');
             }
-        } catch (Throwable $e) {
-            $flashMsg  = $e->getMessage();
-            $flashType = 'bad';
+
+            // Consultar producto previo si existe
+            $stmtPrev = $pdo->prepare("SELECT * FROM `productos` WHERE `sku` = ?");
+            $stmtPrev->execute([$origSku !== '' ? $origSku : $sku]);
+            $prevRow = $stmtPrev->fetch();
+
+            $imagenPath = $prevRow['imagen'] ?? null;
+            if ($quitarImg) {
+                $imagenPath = null;
+            }
+
+            // Si se ingresó URL externa o ruta manual
+            $imgUrlInput = trim((string)($_POST['imagen_url'] ?? ''));
+            if ($imgUrlInput !== '' && !$quitarImg) {
+                $imagenPath = $imgUrlInput;
+            }
+
+            // Procesar archivo subido si viene en $_FILES['imagen_file']
+            if (!empty($_FILES['imagen_file']['name']) && $_FILES['imagen_file']['error'] === UPLOAD_ERR_OK) {
+                $tmpName = $_FILES['imagen_file']['tmp_name'];
+                $origName = basename((string)$_FILES['imagen_file']['name']);
+                $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+                $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg'];
+                if (!in_array($ext, $allowed, true)) {
+                    throw new RuntimeException('Formato de imagen no permitido. Usa JPG, PNG, WEBP o SVG.');
+                }
+                $safeSku = preg_replace('/[^a-zA-Z0-9_-]/', '', $sku);
+                $fileName = strtolower($safeSku) . '-' . time() . '.' . $ext;
+                $destPath = $uploadDir . '/' . $fileName;
+                if (move_uploaded_file($tmpName, $destPath)) {
+                    $imagenPath = 'uploads/productos/' . $fileName;
+                }
+            }
+
+            if ($origSku !== '' && $prevRow) {
+                // Actualizar producto existente
+                $stmtUpd = $pdo->prepare("
+                    UPDATE `productos`
+                    SET `sku` = ?, `nombre` = ?, `descripcion` = ?, `categoria` = ?,
+                        `precio` = ?, `stock` = ?, `stock_minimo` = ?, `kg` = ?, `m3` = ?,
+                        `imagen` = ?, `destacado` = ?, `activo` = 1
+                    WHERE `sku` = ?
+                ");
+                $stmtUpd->execute([
+                    $sku, $nombre, $descripcion, $categoria,
+                    $precio, $stock, $stockMin, $kg, $m3,
+                    $imagenPath, $destacado, $origSku
+                ]);
+
+                // Si cambió el stock, registrar movimiento en kardex MySQL
+                $oldStock = (int)$prevRow['stock'];
+                if ($stock !== $oldStock) {
+                    $delta = $stock - $oldStock;
+                    $movId = 'MOV-' . round(microtime(true) * 1000) . '-' . random_int(100, 999);
+                    $stmtMov = $pdo->prepare("
+                        INSERT INTO `movimientos_inventario` (`id`, `ts`, `sku`, `tipo`, `delta`, `stock_antes`, `stock_despues`, `motivo`, `ref`, `usuario`)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ");
+                    $stmtMov->execute([
+                        $movId, date('Y-m-d H:i:s'), $sku,
+                        $delta > 0 ? 'entrada' : 'ajuste',
+                        $delta, $oldStock, $stock,
+                        'Actualización desde Panel de Productos', 'ADM-PROD', 'Administrador'
+                    ]);
+                }
+
+                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'df_admin', 'producto.editar', ?)");
+                $stmtBit->execute([date('Y-m-d H:i:s'), "{$sku} · {$nombre} (Q " . number_format($precio, 2) . " · Stock {$stock})"]);
+                $flashMsg = "Producto «{$nombre}» ({$sku}) actualizado en MySQL.";
+            } else {
+                // Crear nuevo producto
+                $stmtIns = $pdo->prepare("
+                    INSERT INTO `productos` (`sku`, `nombre`, `descripcion`, `categoria`, `precio`, `stock`, `stock_minimo`, `kg`, `m3`, `imagen`, `destacado`, `activo`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+                    ON DUPLICATE KEY UPDATE
+                        `nombre` = VALUES(`nombre`), `descripcion` = VALUES(`descripcion`), `categoria` = VALUES(`categoria`),
+                        `precio` = VALUES(`precio`), `stock` = VALUES(`stock`), `stock_minimo` = VALUES(`stock_minimo`),
+                        `kg` = VALUES(`kg`), `m3` = VALUES(`m3`), `imagen` = VALUES(`imagen`), `destacado` = VALUES(`destacado`), `activo` = 1
+                ");
+                $stmtIns->execute([
+                    $sku, $nombre, $descripcion, $categoria,
+                    $precio, $stock, $stockMin, $kg, $m3,
+                    $imagenPath, $destacado
+                ]);
+
+                if ($stock > 0) {
+                    $movId = 'MOV-' . round(microtime(true) * 1000) . '-' . random_int(100, 999);
+                    $stmtMov = $pdo->prepare("
+                        INSERT INTO `movimientos_inventario` (`id`, `ts`, `sku`, `tipo`, `delta`, `stock_antes`, `stock_despues`, `motivo`, `ref`, `usuario`)
+                        VALUES (?, ?, ?, 'entrada', ?, 0, ?, 'Stock inicial al dar de alta producto', 'ALTA-SKU', 'Administrador')
+                    ");
+                    $stmtMov->execute([$movId, date('Y-m-d H:i:s'), $sku, $stock, $stock]);
+                }
+
+                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'df_admin', 'producto.crear', ?)");
+                $stmtBit->execute([date('Y-m-d H:i:s'), "Alta de producto {$sku} · {$nombre} (Q " . number_format($precio, 2) . ")"]);
+                $flashMsg = "Nuevo producto «{$nombre}» ({$sku}) registrado exitosamente en MySQL.";
+            }
+        } elseif ($postAction === 'delete_product') {
+            $delSku = trim((string)($_POST['sku'] ?? ''));
+            if ($delSku !== '') {
+                $stmtDel = $pdo->prepare("DELETE FROM `productos` WHERE `sku` = ?");
+                $stmtDel->execute([$delSku]);
+                $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'df_admin', 'producto.eliminar', ?)");
+                $stmtBit->execute([date('Y-m-d H:i:s'), "Producto eliminado de catálogo: {$delSku}"]);
+                $flashMsg = "Producto {$delSku} eliminado del catálogo.";
+            }
+        } elseif ($postAction === 'save_category') {
+            $catNombre = trim((string)($_POST['cat_nombre'] ?? ''));
+            $catColor  = trim((string)($_POST['cat_color'] ?? '#f97316'));
+            $catIcono  = trim((string)($_POST['cat_icono'] ?? '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/>'));
+            if ($catNombre === '') {
+                throw new RuntimeException('Escribe el nombre de la categoría.');
+            }
+            $stmtCat = $pdo->prepare("
+                INSERT INTO `categorias` (`nombre`, `color`, `icono`, `orden`, `activo`)
+                VALUES (?, ?, ?, 10, 1)
+                ON DUPLICATE KEY UPDATE `color` = VALUES(`color`), `icono` = VALUES(`icono`), `activo` = 1
+            ");
+            $stmtCat->execute([$catNombre, $catColor, $catIcono]);
+            $stmtBit = $pdo->prepare("INSERT INTO `bitacora` (`ts`, `user`, `action`, `detail`) VALUES (?, 'df_admin', 'categoria.guardar', ?)");
+            $stmtBit->execute([date('Y-m-d H:i:s'), "Categoría guardada: {$catNombre} ({$catColor})"]);
+            $flashMsg = "Categoría «{$catNombre}» guardada en MySQL.";
         }
+    } catch (Throwable $e) {
+        $flashMsg  = $e->getMessage();
+        $flashType = 'bad';
     }
 }
 
@@ -185,22 +178,22 @@ $pageStyles = <<<'CSS'
   .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
   .filters .search { flex: 1 1 280px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip-f { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border); background: #ffffff; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
-  .chip-f:hover { color: #0f172a; background: #f1f5f9; border-color: #cbd5e1; }
-  .chip-f.on { color: #ffffff; background: #2563eb; border-color: #2563eb; }
+  .chip-f { height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.05); font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .chip-f:hover { color: #fff; background: rgba(255,255,255,.1); }
+  .chip-f.on { color: #fff; background: rgba(249,115,22,.22); border-color: rgba(249,115,22,.7); }
 
   .prod-thumb {
     width: 48px; height: 48px; border-radius: 13px; overflow: hidden; flex: none;
     display: grid; place-items: center; position: relative;
-    background: color-mix(in srgb, var(--c, #2563eb) 14%, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--c, #2563eb) 35%, transparent);
+    background: color-mix(in srgb, var(--c, #22b8cf) 20%, #0b1636);
+    border: 1px solid color-mix(in srgb, var(--c, #22b8cf) 45%, transparent);
   }
   .prod-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .prod-thumb svg { width: 22px; height: 22px; stroke: color-mix(in srgb, var(--c, #2563eb) 85%, #000); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .prod-thumb svg { width: 22px; height: 22px; stroke: color-mix(in srgb, var(--c, #22b8cf) 65%, #fff); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   .preview-box {
     height: 150px; border-radius: 16px; border: 1px dashed var(--border-2);
-    background: #f8fafc; display: grid; place-items: center; overflow: hidden; position: relative;
+    background: rgba(255,255,255,.03); display: grid; place-items: center; overflow: hidden; position: relative;
   }
   .preview-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .row-acts { display: flex; gap: 6px; justify-content: flex-end; }
@@ -208,8 +201,8 @@ $pageStyles = <<<'CSS'
     padding: 14px 18px; border-radius: 14px; margin-bottom: 18px; font-weight: 600;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
   }
-  .flash-banner.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
-  .flash-banner.bad { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .flash-banner.ok { background: rgba(47,201,134,.14); border: 1px solid rgba(47,201,134,.45); color: #bdf6df; }
+  .flash-banner.bad { background: rgba(239,91,102,.15); border: 1px solid rgba(239,91,102,.48); color: #ffc2c7; }
   @media (max-width: 960px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
 CSS;
 
@@ -360,25 +353,26 @@ require_once __DIR__ . '/includes/header.php';
 
     function sugerirSiguienteSku(categoria) {
       const prefijos = {
-        "Laptops y Portátiles": "DF-LAP-",
-        "Monitores y Pantallas": "DF-MON-",
-        "Componentes y Hardware": "DF-CMP-",
-        "Periféricos y Accesorios": "DF-PRF-",
-        "Redes y Servidores": "DF-NET-",
+        "Hogar y cocina": "DF-1",
+        "Electrónica": "DF-2",
+        "Oficina": "DF-3",
+        "Herramientas": "DF-4",
+        "Cuidado personal": "DF-5",
       };
-      const pref = prefijos[categoria] || "DF-HW-";
+      const pref = prefijos[categoria] || "DF-6";
       const nums = PRODUCTOS
         .filter((p) => p.sku.startsWith(pref))
-        .map((p) => Number(p.sku.slice(pref.length).replace(/\D/g, "")) || 0);
-      const max = nums.length ? Math.max(...nums) : 0;
-      return `${pref}${String(max + 1).padStart(2, "0")}`;
+        .map((p) => Number(p.sku.replace(/\D/g, "")) || 0);
+      const base = Number(pref.replace(/\D/g, "")) * 100;
+      const max = nums.length ? Math.max(...nums) : base;
+      return `DF-${max + 1}`;
     }
 
     function modalProducto(skuEditar) {
       const p = skuEditar ? PRODUCTOS.find((x) => x.sku === skuEditar) : null;
       const esNuevo = !p;
       const catOpts = Object.keys(CATEGORIAS).map((c) => `<option value="${esc(c)}" ${p && p.categoria === c ? "selected" : ""}>${esc(c)}</option>`).join("");
-      const skuInicial = p ? p.sku : sugerirSiguienteSku(Object.keys(CATEGORIAS)[0] || "Laptops y Portátiles");
+      const skuInicial = p ? p.sku : sugerirSiguienteSku(Object.keys(CATEGORIAS)[0] || "Hogar y cocina");
 
       const ov = document.createElement("div");
       ov.className = "overlay";
@@ -390,7 +384,7 @@ require_once __DIR__ . '/includes/header.php';
             `<input type="hidden" name="orig_sku" value="${p ? esc(p.sku) : ""}">` +
             `<div class="modal-b"><div class="grid-form">` +
               `<div class="field c4"><label>Código SKU *</label><input class="inp" name="sku" id="m-sku" value="${esc(skuInicial)}" required></div>` +
-              `<div class="field c8"><label>Nombre comercial del producto *</label><input class="inp" name="nombre" id="m-nom" value="${p ? esc(p.nombre) : ""}" placeholder="Ej. Monitor Gamer 27\" 4K IPS" required></div>` +
+              `<div class="field c8"><label>Nombre comercial del producto *</label><input class="inp" name="nombre" id="m-nom" value="${p ? esc(p.nombre) : ""}" placeholder="Ej. Cafetera Espresso Automática" required></div>` +
               `<div class="field c6"><label>Categoría *</label><select class="inp" name="categoria" id="m-cat">${catOpts}</select></div>` +
               `<div class="field c3"><label>Precio sin IVA (Q) *</label><input class="inp" name="precio" id="m-pre" type="number" step="0.01" min="0.01" value="${p ? Number(p.precio).toFixed(2) : "250.00"}" required></div>` +
               `<div class="field c3"><label>Precio con IVA (${Math.round(IVA * 100)} %)</label><input class="inp" id="m-pre-iva" type="text" disabled></div>` +

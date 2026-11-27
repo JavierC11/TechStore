@@ -1,17 +1,15 @@
 <?php
 $pageTitle = 'Inventario';
-$pageCss   = ['css/logistica.css'];
-$pageLibs  = ['js/logistica.js', 'js/xlsx-mini.js'];
 $pageStyles = <<<'CSS'
 
   .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
   .tools .search { flex: 1 1 220px; } .tools .inp { height: 38px; } .tools select.inp { width: auto; }
-  .pill { --c: #64748b; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: #f1f5f9; border: 1px solid var(--border); }
-  .pill.on { color: #0f172a; background: color-mix(in srgb, var(--c) 15%, #ffffff); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+  .pill { --c: #94a3b8; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid var(--border); }
+  .pill.on { color: #fff; background: color-mix(in srgb, var(--c) 22%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); }
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .ubic { font-family: ui-monospace, Menlo, monospace; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; white-space: nowrap; }
+  .ubic { font-family: ui-monospace, Menlo, monospace; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: rgba(139,124,246,.2); color: #d9d3ff; white-space: nowrap; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .frm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .frm .full { grid-column: 1 / -1; } .err { color: #dc2626; font-size: 13px; min-height: 18px; }
+  .frm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } .frm .full { grid-column: 1 / -1; } .err { color: #ff8b95; font-size: 13px; min-height: 18px; }
   .seg { display: flex; gap: 8px; } .seg .pill { flex: 1; justify-content: center; height: 38px; }
   .empty-r { padding: 40px; text-align: center; color: var(--muted); }
 CSS;
@@ -40,7 +38,7 @@ require_once __DIR__ . '/includes/header.php';
 
   const s = requireModulo("bodega");
   let f = { q: "", cat: "", est: "" };
-  const COMPROMETE = ["Por aprobar", "Pendiente de despacho", "En preparación"];
+  const COMPROMETE = ["Pendiente de despacho", "En liquidación", "En empaque"];
 
   function comprometido() {
     const m = {};
@@ -59,13 +57,13 @@ require_once __DIR__ . '/includes/header.php';
       [PRODUCTOS.length, "Productos", "#22b8cf"], [PRODUCTOS.reduce((a, p) => a + p.stock, 0).toLocaleString("en-US"), "Unidades en bodega", "#8b7cf6"],
       [PRODUCTOS.filter((p) => p.stock > 0 && p.stock <= STOCK_MINIMO).length, `Bajo el mínimo (≤ ${STOCK_MINIMO})`, "#f4b63d"], [PRODUCTOS.filter((p) => p.stock <= 0).length, "Sin stock", "#ef5b66"]]
       .map(([v, l, c]) => `<div class="kpi" style="--c:${c}"><div class="v">${v}</div><div class="l">${l}</div><div class="bar"></div></div>`).join("");
-    document.getElementById("pills").innerHTML = [["", "Todos", "#64748b"], ["Normal", "Normal", "#2fc986"], ["Bajo mínimo", "Bajo mínimo", "#f4b63d"], ["Sin stock", "Sin stock", "#ef5b66"]]
+    document.getElementById("pills").innerHTML = [["", "Todos", "#e8eefc"], ["Normal", "Normal", "#2fc986"], ["Bajo mínimo", "Bajo mínimo", "#f4b63d"], ["Sin stock", "Sin stock", "#ef5b66"]]
       .map(([k, t, c]) => `<button class="pill ${f.est === k ? "on" : ""}" data-est="${k}" style="--c:${c}">${t}</button>`).join("");
     const aj = can("bd.inventario.ajustar"), l = filas();
     document.getElementById("tb").innerHTML = l.length ? l.map((p) => {
       const c = com[p.sku] || 0, e = estadoStock(p), disp = p.stock - c;
       return `<tr><td><span class="ubic">${esc(ubicacionSku(p.sku))}</span></td><td>${esc(p.sku)}</td><td>${esc(p.nombre)}</td><td>${esc(p.categoria)}</td><td class="num"><b>${p.stock}</b></td><td class="num">${c}</td>` +
-        `<td class="num" style="color:${disp < 0 ? "#dc2626" : "inherit"}">${disp}</td><td><span class="badge" style="--c:${e[1]}">${e[0]}</span></td><td>${aj ? `<button class="btn sm" data-aj="${p.sku}">Ajustar</button>` : ""}</td></tr>`;
+        `<td class="num" style="color:${disp < 0 ? "#ff8b95" : "inherit"}">${disp}</td><td><span class="badge" style="--c:${e[1]}">${e[0]}</span></td><td>${aj ? `<button class="btn sm" data-aj="${p.sku}">Ajustar</button>` : ""}</td></tr>`;
     }).join("") : '<tr><td colspan="9" class="empty-r">Sin resultados.</td></tr>';
     const mv = getMovs();
     document.getElementById("tm").innerHTML = mv.length ? mv.slice(0, 150).map((m) => `<tr><td>${fmtFecha(m.fecha)}</td><td>${esc(m.sku)}</td><td>${esc(m.nombre)}</td><td><span class="badge" style="--c:${m.cant > 0 ? "#2fc986" : "#f4b63d"}">${esc(m.tipo)}</span></td><td class="num">${m.cant > 0 ? "+" : ""}${m.cant}</td><td class="num">${m.saldo}</td><td>${esc(m.motivo)}</td><td>${esc(m.quien)}</td></tr>`).join("")
@@ -77,7 +75,7 @@ require_once __DIR__ . '/includes/header.php';
     const ov = document.createElement("div"); ov.className = "overlay";
     let tipo = "Entrada";
     ov.innerHTML = `<div class="modal"><div class="modal-h"><h3>Ajustar inventario</h3><button class="btn sm icon ghost" data-x>✕</button></div><div class="modal-b">` +
-      `<p style="margin-top:0"><b>${esc(p.sku)}</b> · ${esc(p.nombre)}<br><span class="muted">Stock actual: <b style="color:#0f172a">${p.stock}</b> · Ubicación ${esc(ubicacionSku(p.sku))}</span></p>` +
+      `<p style="margin-top:0"><b>${esc(p.sku)}</b> · ${esc(p.nombre)}<br><span class="muted">Stock actual: <b style="color:#fff">${p.stock}</b> · Ubicación ${esc(ubicacionSku(p.sku))}</span></p>` +
       `<div class="frm"><div class="field full"><label>Tipo de movimiento</label><div class="seg" id="seg">` + ["Entrada", "Salida", "Conteo físico"].map((t, i) => `<button type="button" class="pill ${i ? "" : "on"}" data-t="${t}">${t}</button>`).join("") + `</div></div>` +
       `<div class="field"><label id="lq">Cantidad que entra</label><input class="inp" id="q" type="number" min="0" step="1"></div>` +
       `<div class="field"><label>Motivo</label><select class="inp" id="m"></select></div><div class="err full" id="err"></div></div></div>` +

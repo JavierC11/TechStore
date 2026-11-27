@@ -3,8 +3,6 @@
    Encabezado, migas de pan, avisos (toasts), diálogo de confirmación y exportación.
    ========================================================= */
 
-function p2(n) { return String(n).padStart(2, "0"); }
-
 function cleanUrl(href) {
   if (!href) return "";
   return String(href).replace(/\.html($|\?|#)/i, "$1");

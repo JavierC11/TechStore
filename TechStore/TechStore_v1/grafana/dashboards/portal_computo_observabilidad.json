@@ -55,15 +55,15 @@
     },
     {
       "asDropdown": false,
-      "icon": "external link",
+      "icon": "bolt",
       "includeVars": false,
-      "keepTime": false,
+      "keepTime": true,
       "tags": [],
-      "targetBlank": true,
-      "title": "⚙️ Admin Portal (Puerto 8085)",
-      "tooltip": "Abrir panel administrativo de Tech Store",
+      "targetBlank": false,
+      "title": "🚦 Semáforos de Endpoints",
+      "tooltip": "Ver semáforos en vivo de todos los endpoints del sitio, APIs y Docker",
       "type": "link",
-      "url": "http://localhost:8085/admin"
+      "url": "/d/techstore-endpoints-semaforos"
     },
     {
       "asDropdown": false,
@@ -72,22 +72,10 @@
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "📊 Tablero KPIs Negocio (K01–K10)",
-      "tooltip": "Ver métricas de semáforo de negocio K01 a K10 en vivo",
+      "title": "📊 Tablero KPIs Negocio K01-K10",
+      "tooltip": "Ver métricas de semáforo de negocio K01 a K10",
       "type": "link",
       "url": "/d/ecommerce-grupo3-k01-k07"
-    },
-    {
-      "asDropdown": false,
-      "icon": "bolt",
-      "includeVars": false,
-      "keepTime": true,
-      "tags": [],
-      "targetBlank": false,
-      "title": "📈 Manual Técnico TSDB & Host",
-      "tooltip": "Ver métricas TSDB Prometheus y Node Exporter",
-      "type": "link",
-      "url": "/d/prometheus-manual-tecnico-g3"
     }
   ],
   "panels": [
@@ -548,31 +536,44 @@
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "palette-classic" },
-          "decimals": 0,
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "Cantidad de Pedidos",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+            "lineWidth": 1,
+            "scaleDistribution": { "type": "linear" },
+            "thresholdsStyle": { "mode": "off" }
+          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               { "color": "green", "value": null }
             ]
-          },
-          "unit": "short"
+          }
         }
       },
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 23 },
       "id": 13,
       "options": {
-        "displayMode": "gradient",
-        "minVizHeight": 16,
-        "minVizWidth": 8,
-        "namePlacement": "auto",
+        "barRadius": 0.1,
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
         "orientation": "horizontal",
-        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-        "showUnfilled": true,
-        "valueMode": "color"
+        "showValue": "always",
+        "stacking": "none",
+        "tooltip": { "mode": "single", "sort": "none" },
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0
       },
       "title": "Distribución de Pedidos por Estado Operativo",
-      "type": "bargauge",
+      "type": "barchart",
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },

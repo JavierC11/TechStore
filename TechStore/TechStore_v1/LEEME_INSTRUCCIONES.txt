@@ -1,0 +1,46 @@
+================================================================================
+  GUÍA RÁPIDA DE EXPORTACIÓN Y EJECUCIÓN EN OTRA COMPUTADORA
+  Proyecto: Tech Store Guatemala + Prometheus + Grafana (Grupo #3 Telemática)
+================================================================================
+
+CONTENIDO DE ESTE PAQUETE (LOS 2 DOCKERS COMPLETOS):
+  1. Docker #1 [digyfenix-pulso] (carpeta portal/):
+     - portal-web        (Apache + PHP 8.2: Tienda, 5 Módulos, 27 Semáforos y Benchmark)
+     - portal-db         (MariaDB 10.11 / MySQL: se auto-puebla sola al iniciar)
+     - portal-phpmyadmin (Gestor visual MySQL en puerto 8086)
+  2. Docker #2 [prometheus] (raíz del proyecto):
+     - prometheus         (TSDB, reglas PromQL y alertas en puerto 9090)
+     - grafana            (4 tableros preconfigurados en puerto 3000)
+     - ecommerce-exporter (Microservicio Python K01-K10 en puerto 9101)
+     - node-exporter      (Métricas CPU/RAM del equipo en puerto 9100)
+
+--------------------------------------------------------------------------------
+PASOS PARA LEVANTARLO EN OTRA PC (CON INTERNET):
+--------------------------------------------------------------------------------
+  1. Copia el archivo "TechStore_Docker_Grupo3.rar" o ".zip" a la otra PC y descomprímelo.
+  2. Abre "Docker Desktop" y espera a que indique "Engine running" (icono en verde).
+  3. Entra a la carpeta descomprimida y haz DOBLE CLIC en:
+       -> INICIAR_PROYECTO.bat
+  4. ¡Listo! Se crearán solos los 7 contenedores, la base de datos con los 28
+     productos y se abrirán automáticamente las páginas en el navegador.
+
+--------------------------------------------------------------------------------
+¿Y SI LA OTRA PC NO TIENE INTERNET? (MODO 100% OFFLINE):
+--------------------------------------------------------------------------------
+  1. En esta PC (con internet), entra a "TechStore_Docker_Grupo3" y haz doble clic en:
+       -> EXPORTAR_IMAGENES_OFFLINE.bat
+     (Esto crea el archivo "imagenes_docker_offline.tar" con las 7 imágenes).
+  2. Lleva toda la carpeta en USB a la otra PC (sin internet).
+  3. En la otra PC (con Docker Desktop abierto), ejecuta primero:
+       -> IMPORTAR_IMAGENES_OFFLINE.bat
+  4. Después ejecuta:
+       -> INICIAR_PROYECTO.bat
+
+--------------------------------------------------------------------------------
+ACCESOS Y CREDENCIALES:
+--------------------------------------------------------------------------------
+  * Portal Web:  http://localhost:8085/login
+  * Grafana:     http://localhost:3000
+  * phpMyAdmin:  http://localhost:8086
+  Las contrasenas NO se publican en el repositorio: pidelas al equipo del proyecto.
+================================================================================

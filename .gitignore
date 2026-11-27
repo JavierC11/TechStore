@@ -38,3 +38,6 @@ TechStore/TechStore_v1/portal/uploads/productos/*
 prometheus_data/
 grafana_data/
 mysql_data/
+
+# Entrega local de un integrante (contiene datos de acceso; no se versiona)
+TechStore/RamaDaniel/
