@@ -73,7 +73,7 @@ Las contraseñas NO están en el repositorio. Al ejecutar `./iniciar.sh` (o `INI
 
 ## 📡 Los 5 tipos de monitoreo
 
-> Explicación completa del requerimiento, arquitectura y guion de demostración: [MONITOREO_5_TIPOS.md](MONITOREO_5_TIPOS.md).
+> Explicación completa del requerimiento, arquitectura y guion de demostración: [MONITOREO_5_TIPOS.md](MONITOREO_5_TIPOS.md). Registro de todo lo que cambió: [CAMBIOS_REQUERIMIENTO_5_MONITOREOS.md](CAMBIOS_REQUERIMIENTO_5_MONITOREOS.md).
 
 | Tipo | Qué es | Implementación | Cómo demostrarlo |
 | :--- | :--- | :--- | :--- |

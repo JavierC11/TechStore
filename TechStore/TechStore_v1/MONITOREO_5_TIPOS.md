@@ -7,7 +7,7 @@
 
 ## 1. El requerimiento
 
-La ingeniera pidió que el proyecto implementara **5 tipos distintos de monitoreo**. No bastaba con 5 métricas o 5 gráficas: había que usar cinco **formas** diferentes de obtener información sobre el sistema, como un endpoint, un POST, un cron, etc.
+La rúbrica del curso pide monitoreo funcional de **al menos 5 componentes tecnológicos** (entregable 8). El grupo lo resolvió usando **5 mecanismos distintos** de monitoreo, que a la vez vigilan más de 5 componentes. No bastaba con 5 métricas o 5 gráficas: había que usar cinco **formas** diferentes de obtener información sobre el sistema, como un endpoint, un POST, un cron, etc.
 
 Antes de este cambio, el proyecto solo tenía **un tipo**: Prometheus leía (*scrape*) las métricas que exponían el portal y el exporter de Python. Eso deja puntos ciegos:
 
